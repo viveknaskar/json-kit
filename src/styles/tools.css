@@ -460,7 +460,7 @@
 
 /* ---- Inline form elements used in action bars ---- */
 .inline-input {
-  background: var(--bg-tertiary, var(--bg-secondary));
+  background-color: var(--bg-tertiary, var(--bg-secondary));
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);
@@ -473,6 +473,7 @@
 .inline-input:focus {
   border-color: var(--accent);
 }
+select.inline-input { padding-right: 1.75rem; }
 
 .inline-check {
   display: flex;
@@ -601,4 +602,91 @@
 @media (max-width: 600px) {
   .jwt-claim { grid-template-columns: 1fr; gap: 0.1rem; }
   .jwt-claim-name { display: none; }
+}
+
+/* ---- JSON Viewer ---- */
+.output-area.jv-tree {
+  /* Fixed height keeps the search bar in view while the tree scrolls */
+  max-height: 65vh;
+  white-space: normal;
+}
+
+.jv-row {
+  display: block;
+  width: 100%;
+  padding: 0.1rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  word-break: break-word;
+  cursor: pointer;
+}
+.jv-row:hover    { background: var(--bg-tertiary); }
+.jv-row.selected { background: var(--accent-glow); }
+.jv-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Leaves line up with the keys of their collapsible siblings */
+button.jv-row { padding-left: 1.4rem; }
+summary.jv-row { list-style: none; }
+summary.jv-row::-webkit-details-marker { display: none; }
+summary.jv-row::before {
+  content: '▸';
+  display: inline-block;
+  width: 1rem;
+  color: var(--text-muted);
+}
+details[open] > summary.jv-row::before { content: '▾'; }
+
+.jv-children {
+  margin-left: 0.85rem;
+  border-left: 1px solid var(--border);
+  padding-left: 0.35rem;
+}
+
+.jv-meta    { color: var(--text-muted); font-size: 0.9em; }
+.jv-key     { color: var(--accent); }
+.jv-string  { color: var(--success); }
+.jv-number  { color: var(--blue); }
+.jv-boolean { color: var(--purple); }
+.jv-null    { color: var(--text-muted); font-style: italic; }
+
+.jv-count {
+  min-width: 5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.jv-path {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.jv-path:empty::before {
+  content: 'No row selected';
+  color: var(--text-muted);
+}
+
+/* ---- JWT Generator ---- */
+.key-field {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.key-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.key-field textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+  font-size: 12px;
 }

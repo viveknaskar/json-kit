@@ -52,7 +52,7 @@ Free, open-source JSON tools that run entirely in your browser. No sign-up, no s
 - **No data uploads:** JSON is parsed and transformed entirely in your browser tab
 - **Works offline:** once loaded, every tool works without an internet connection
 - **No sign-up, no limits, no watermarks**
-- **24 tools** covering formatting, conversion, diffing, querying, and more
+- **28 tools** covering formatting, conversion, diffing, querying, and more
 - **Dark / light mode** toggle with OS preference detection and sound feedback
 
 ---
@@ -82,6 +82,7 @@ No data is ever sent over the network. There is no backend, no database, and no 
 | **Sort Keys** | Sort all object keys alphabetically, recursively through nested structures. |
 | **Repair JSON** | Fix trailing commas, single quotes, unquoted keys, and inline comments. |
 | **Escape / Unescape** | Escape a raw string for use inside a JSON value, or unescape it back. |
+| **JSON Viewer** | Explore JSON as a collapsible tree. Search keys and values, and copy any node's path or value. |
 
 ### Convert
 
@@ -95,6 +96,7 @@ No data is ever sent over the network. There is no backend, no database, and no 
 | **XML to JSON** | Parse XML back to JSON. Repeated siblings become arrays; text is type-coerced.    |
 | **JSON to TypeScript** | Generate TypeScript interface definitions from any JSON object.                   |
 | **JSON to Markdown** | Convert a JSON array to a Markdown table.                                         |
+| **JSON to SQL** | Generate INSERT statements, with optional CREATE TABLE, for PostgreSQL, MySQL, SQLite or SQL Server. |
 
 ### Analyze & Transform
 
@@ -103,14 +105,16 @@ No data is ever sent over the network. There is no backend, no database, and no 
 | **JSON Merge** | Deep merge two JSON objects. Choose between replace or concat array strategy. |
 | **JSON Diff** | Deep-compare two JSON objects and highlight added, removed, and changed keys. |
 | **Schema Validator** | Validate JSON against a JSON Schema definition (type, required, pattern, enum, allOf, anyOf, oneOf, not, if/then/else, and more). |
+| **Schema Generator** | Infer a JSON Schema (draft 2020-12) from sample data, including required keys and string formats. |
 | **Flatten JSON** | Flatten nested objects to dot-notation keys (`a.b.c`, `arr[0]`). Configurable separator. |
 | **Unflatten JSON** | Restore dot-notation flat keys back to a nested structure. |
-| **JSON Query** | Extract values using path expressions (`users[0].name`, `items[*].id`). |
+| **JSON Query** | Extract values using JSONPath: `users[0].name`, `items[*].id`, slices, `$..id`, and filters such as `items[?(@.price < 10)]`. |
 | **Base64 Encode/Decode** | Encode text or JSON to Base64, or decode it back. |
 | **Remove Nulls** | Strip null values, empty strings, and empty collections from JSON. |
 | **Pick / Omit Keys** | Extract or remove specific dot-notation key paths from a JSON object. |
 | **Mock Generator** | Generate realistic fake JSON data from a JSON Schema. Supports formats, enums, nested objects, and semantic field-name hints. |
 | **JWT Decoder** | Decode JWT headers, payloads, and claims. Shows expiry status, time remaining, and human-readable timestamps for iat/exp/nbf. |
+| **JWT Generator** | Sign JWTs with HS, RS, PS, ES256/384 or EdDSA keys. Keys stay in your browser. |
 
 ---
 

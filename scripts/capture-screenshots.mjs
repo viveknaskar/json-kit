@@ -31,6 +31,10 @@ const tools = [
   { hash: 'pick-omit',     file: 'pick-omit'   },
   { hash: 'mock-json',     file: 'mock-json'   },
   { hash: 'jwt-decode',    file: 'jwt-decode'  },
+  { hash: 'json-viewer',   file: 'json-viewer' },
+  { hash: 'json-to-sql',   file: 'json-to-sql' },
+  { hash: 'schema-gen',    file: 'schema-gen'  },
+  { hash: 'jwt-encode',    file: 'jwt-encode'  },
 ]
 
 if (!existsSync(OUT)) await mkdir(OUT, { recursive: true })

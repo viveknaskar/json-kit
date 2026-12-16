@@ -9,6 +9,7 @@ const tools = [
   { id: 'sort-keys',      name: 'Sort Keys',           desc: 'Sort all JSON object keys alphabetically',                icon: '⇅', accent: '#06b6d4', category: 'essentials' },
   { id: 'repair-json',    name: 'Repair JSON',         desc: 'Fix trailing commas, single quotes, unquoted keys and comments', icon: '⚙', accent: '#f43f5e', category: 'essentials' },
   { id: 'escape-json',    name: 'Escape / Unescape',   desc: 'Escape a string for use inside JSON, or unescape it back',        icon: '⇔', accent: '#0ea5e9', category: 'essentials' },
+  { id: 'json-viewer',    name: 'JSON Viewer',         desc: 'Explore JSON as a searchable, collapsible tree',           icon: '⊢', accent: '#22c55e', category: 'essentials' },
   // Convert
   { id: 'json-to-csv',    name: 'JSON to CSV',         desc: 'Convert JSON arrays to CSV spreadsheet format',           icon: '⇢', accent: '#10b981', category: 'convert'   },
   { id: 'csv-to-json',    name: 'CSV to JSON',         desc: 'Convert CSV data to a JSON array',                        icon: '⇠', accent: '#f59e0b', category: 'convert'   },
@@ -18,18 +19,21 @@ const tools = [
   { id: 'xml-to-json',    name: 'XML to JSON',         desc: 'Parse XML and convert it back to JSON',                   icon: '⟨', accent: '#7c3aed', category: 'convert'   },
   { id: 'json-to-ts',     name: 'JSON to TypeScript',  desc: 'Generate TypeScript interfaces from a JSON object',       icon: 'TS', accent: '#3178c6', category: 'convert'   },
   { id: 'json-to-table',  name: 'JSON to Markdown',    desc: 'Convert a JSON array to a Markdown table',                icon: '⊟', accent: '#059669', category: 'convert'   },
+  { id: 'json-to-sql',    name: 'JSON to SQL',         desc: 'Generate INSERT statements from a JSON array',            icon: '⛁', accent: '#2563eb', category: 'convert'   },
   // Analyze & Transform
   { id: 'json-merge',     name: 'JSON Merge',          desc: 'Deep merge two JSON objects, with B values taking precedence', icon: '⊞', accent: '#6366f1', category: 'transform' },
   { id: 'json-diff',      name: 'JSON Diff',           desc: 'Compare two JSON objects and highlight differences',      icon: '⊕', accent: '#f97316', category: 'transform' },
   { id: 'json-schema',    name: 'Schema Validator',    desc: 'Validate JSON against a JSON Schema definition',          icon: '✓', accent: '#84cc16', category: 'transform' },
+  { id: 'schema-gen',     name: 'Schema Generator',    desc: 'Infer a JSON Schema from sample JSON data',               icon: '§', accent: '#65a30d', category: 'transform' },
   { id: 'flatten-json',   name: 'Flatten JSON',        desc: 'Flatten nested objects to dot-notation keys',             icon: '⬇', accent: '#14b8a6', category: 'transform' },
   { id: 'unflatten-json', name: 'Unflatten JSON',      desc: 'Restore dot-notation keys to nested structure',           icon: '⬆', accent: '#a855f7', category: 'transform' },
-  { id: 'json-query',     name: 'JSON Query',          desc: 'Extract data from JSON using path expressions',           icon: '⌕', accent: '#fb923c', category: 'transform' },
+  { id: 'json-query',     name: 'JSON Query',          desc: 'Extract data using JSONPath, with wildcards and filters', icon: '⌕', accent: '#fb923c', category: 'transform' },
   { id: 'base64-json',    name: 'Base64 Encode/Decode',desc: 'Encode text or JSON to Base64, or decode it back',        icon: '64', accent: '#d97706', category: 'transform' },
   { id: 'remove-nulls',   name: 'Remove Nulls',        desc: 'Strip null values, empty strings, and empty collections', icon: '∅', accent: '#dc2626', category: 'transform' },
   { id: 'pick-omit',      name: 'Pick / Omit Keys',    desc: 'Extract or remove specific key paths from a JSON object', icon: '⋯', accent: '#0d9488', category: 'transform' },
   { id: 'mock-json',      name: 'Mock Generator',      desc: 'Generate realistic fake JSON data from a JSON Schema',    icon: '⚄', accent: '#7c3aed', category: 'transform' },
   { id: 'jwt-decode',     name: 'JWT Decoder',         desc: 'Decode and inspect JWT headers, payloads, claims, and expiry', icon: '⊡', accent: '#0284c7', category: 'transform' },
+  { id: 'jwt-encode',     name: 'JWT Generator',       desc: 'Sign JWTs with HMAC, RSA, ECDSA or EdDSA keys',           icon: '⊠', accent: '#0369a1', category: 'transform' },
 ]
 
 export default class App {
@@ -201,6 +205,10 @@ export default class App {
       ${this.pickOmitKeysViewHTML()}
       ${this.mockJsonViewHTML()}
       ${this.jwtDecodeViewHTML()}
+      ${this.jsonViewerViewHTML()}
+      ${this.jsonToSqlViewHTML()}
+      ${this.schemaGenViewHTML()}
+      ${this.jwtEncodeViewHTML()}
     `
   }
 
@@ -834,7 +842,7 @@ export default class App {
               </div>
             </div>
             <div class="query-input-row">
-              <input type="text" id="query-path" class="query-input" placeholder='e.g.  users[0].name  or  items[*].id' spellcheck="false" autocomplete="off" />
+              <input type="text" id="query-path" class="query-input" placeholder='e.g.  users[0].name  or  $..users[?(@.id > 1)].name' spellcheck="false" autocomplete="off" />
               <button class="btn btn-primary btn-sm" id="query-btn">Run Query</button>
             </div>
             <div class="editor-pane-body">
@@ -1226,6 +1234,203 @@ export default class App {
               <div id="jd-output" class="output-area empty">Paste a JWT token to decode it.</div>
             </div>
             <div class="status-message" id="jd-status"></div>
+          </div>
+        </div>
+      </div>
+    `
+  }
+
+  jsonViewerViewHTML() {
+    const t = tools.find(x => x.id === 'json-viewer')
+    return `
+      <div id="view-json-viewer" class="tool-view" role="main">
+        ${this.toolHeaderHTML(t)}
+        <div class="editor-layout">
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Input JSON</span>
+              <div class="pane-actions">
+                <button class="btn btn-ghost btn-sm" id="jv-clear">Clear</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <textarea id="jv-input" class="code-area" placeholder='{"users":[{"name":"Alice","id":1},{"name":"Bob","id":2}]}' spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <div class="action-bar">
+              <button class="btn btn-primary" id="jv-btn">View Tree</button>
+              <div class="stats-bar" id="jv-input-stats"><span>0 chars</span></div>
+            </div>
+          </div>
+
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Tree</span>
+              <div class="pane-actions">
+                <button class="btn btn-secondary btn-sm" id="jv-expand">Expand all</button>
+                <button class="btn btn-secondary btn-sm" id="jv-collapse">Collapse all</button>
+              </div>
+            </div>
+            <div class="query-input-row">
+              <input type="text" id="jv-search" class="query-input" placeholder="Search keys and values" aria-label="Search keys and values" spellcheck="false" autocomplete="off" />
+              <span class="jv-count" id="jv-count" aria-live="polite"></span>
+              <button class="btn btn-secondary btn-sm" id="jv-prev" aria-label="Previous match">↑</button>
+              <button class="btn btn-secondary btn-sm" id="jv-next" aria-label="Next match">↓</button>
+            </div>
+            <div class="editor-pane-body">
+              <div id="jv-tree" class="output-area empty">JSON tree will appear here…</div>
+            </div>
+            <div class="action-bar">
+              <span class="jv-path" id="jv-path"></span>
+              <button class="btn btn-secondary btn-sm" id="jv-copy-path">Copy path</button>
+              <button class="btn btn-secondary btn-sm" id="jv-copy-value">Copy value</button>
+            </div>
+            <div class="status-message" id="jv-status"></div>
+          </div>
+        </div>
+      </div>
+    `
+  }
+
+  jsonToSqlViewHTML() {
+    const t = tools.find(x => x.id === 'json-to-sql')
+    return `
+      <div id="view-json-to-sql" class="tool-view" role="main">
+        ${this.toolHeaderHTML(t)}
+        <div class="editor-layout">
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Input JSON (array of objects)</span>
+              <div class="pane-actions">
+                <button class="btn btn-ghost btn-sm" id="j2sql-clear">Clear</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <textarea id="j2sql-input" class="code-area" placeholder='[&#10;  {"id":1,"name":"Alice","active":true},&#10;  {"id":2,"name":"Bob","active":false}&#10;]' spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <div class="action-bar">
+              <button class="btn btn-primary" id="j2sql-btn">Convert to SQL</button>
+              <input id="j2sql-table" class="inline-input" type="text" placeholder="Table (my_table)" aria-label="Table name" maxlength="128" style="width:140px;" />
+              <select id="j2sql-dialect" class="inline-input" aria-label="SQL dialect">
+                <option value="postgres">PostgreSQL</option>
+                <option value="mysql">MySQL</option>
+                <option value="sqlite">SQLite</option>
+                <option value="sqlserver">SQL Server</option>
+              </select>
+              <label class="inline-check"><input type="checkbox" id="j2sql-create" /> CREATE TABLE</label>
+              <div class="stats-bar" id="j2sql-input-stats"><span>0 chars</span></div>
+            </div>
+          </div>
+
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">SQL Output</span>
+              <div class="pane-actions">
+                <button class="btn btn-secondary btn-sm" id="j2sql-copy">Copy</button>
+                <button class="btn btn-secondary btn-sm" id="j2sql-download">Download .sql</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <div id="j2sql-output" class="output-area empty">SQL statements will appear here…</div>
+            </div>
+            <div class="status-message" id="j2sql-status"></div>
+          </div>
+        </div>
+      </div>
+    `
+  }
+
+  schemaGenViewHTML() {
+    const t = tools.find(x => x.id === 'schema-gen')
+    return `
+      <div id="view-schema-gen" class="tool-view" role="main">
+        ${this.toolHeaderHTML(t)}
+        <div class="editor-layout">
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Sample JSON</span>
+              <div class="pane-actions">
+                <button class="btn btn-ghost btn-sm" id="sg-clear">Clear</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <textarea id="sg-input" class="code-area" placeholder='{"id":1,"email":"alice@example.com","tags":["admin"]}' spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <div class="action-bar">
+              <button class="btn btn-primary" id="sg-btn">Generate Schema</button>
+              <label class="inline-check"><input type="checkbox" id="sg-required" checked /> Required keys</label>
+              <label class="inline-check"><input type="checkbox" id="sg-formats" checked /> Detect formats</label>
+              <div class="stats-bar" id="sg-input-stats"><span>0 chars</span></div>
+            </div>
+          </div>
+
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">JSON Schema</span>
+              <div class="pane-actions">
+                <button class="btn btn-secondary btn-sm" id="sg-copy">Copy</button>
+                <button class="btn btn-secondary btn-sm" id="sg-download">Download</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <div id="sg-output" class="output-area empty">JSON Schema will appear here…</div>
+            </div>
+            <div class="status-message" id="sg-status"></div>
+          </div>
+        </div>
+      </div>
+    `
+  }
+
+  jwtEncodeViewHTML() {
+    const t = tools.find(x => x.id === 'jwt-encode')
+    const algs = ['HS256', 'HS384', 'HS512', 'RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256', 'ES384', 'EdDSA']
+    return `
+      <div id="view-jwt-encode" class="tool-view" role="main">
+        ${this.toolHeaderHTML(t)}
+        <div class="editor-layout">
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Payload</span>
+              <div class="pane-actions">
+                <button class="btn btn-ghost btn-sm" id="je-clear">Clear</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <textarea id="je-input" class="code-area" placeholder='{"sub":"1234567890","name":"Alice"}' aria-label="Payload" spellcheck="false" autocomplete="off" style="min-height:220px;"></textarea>
+            </div>
+            <div class="key-field">
+              <div class="key-field-header">
+                <label class="pane-label" for="je-key" id="je-key-label">Secret</label>
+                <label class="inline-check"><input type="checkbox" id="je-key-b64" /> Base64 encoded</label>
+              </div>
+              <textarea id="je-key" class="code-area" spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <div class="action-bar">
+              <button class="btn btn-primary" id="je-btn">Sign Token</button>
+              <select id="je-alg" class="inline-input" aria-label="Algorithm">
+                ${algs.map(a => `<option>${a}</option>`).join('')}
+              </select>
+              <select id="je-exp" class="inline-input" aria-label="Expiry">
+                <option value="">Payload as is</option>
+                <option value="15m">Expires in 15 minutes</option>
+                <option value="1h">Expires in 1 hour</option>
+                <option value="1d">Expires in 1 day</option>
+                <option value="7d">Expires in 7 days</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Signed JWT</span>
+              <div class="pane-actions">
+                <button class="btn btn-secondary btn-sm" id="je-copy">Copy</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <div id="je-output" class="output-area empty">Signed token will appear here…</div>
+            </div>
+            <div class="status-message" id="je-status"></div>
           </div>
         </div>
       </div>

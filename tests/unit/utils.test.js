@@ -22,6 +22,10 @@ import { removeNulls } from '../../src/tools/RemoveNulls.js'
 import { pickKeys, omitKeys } from '../../src/tools/PickOmitKeys.js'
 import { generateValue } from '../../src/tools/MockJson.js'
 import { decodeJwt } from '../../src/tools/JwtDecode.js'
+import { signJwt } from '../../src/tools/JwtEncode.js'
+import { generateSchema } from '../../src/tools/JsonSchemaGenerator.js'
+import { jsonToSql } from '../../src/tools/JsonToSql.js'
+import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
 
 /* ===========================
    countStats
@@ -2457,5 +2461,266 @@ describe('decodeJwt', () => {
 
   it('trims whitespace around the token', () => {
     expect(() => decodeJwt('  ' + VALID_JWT + '  ')).not.toThrow()
+  })
+})
+
+/* ===========================
+   queryJson — JSONPath
+   =========================== */
+describe('queryJson — JSONPath', () => {
+  const store = {
+    $ref: 'top',
+    limit: 10,
+    books: [
+      { title: 'A', price: 8,  stock: true,  'full name': 'x' },
+      { title: 'B', price: 12, stock: false, isbn: null },
+      { title: "C's", price: 22, stock: true },
+    ],
+    bike: { price: 100 },
+  }
+  const titles = path => queryJson(store, path)
+
+  it('supports recursive descent in document order', () => {
+    expect(queryJson(store, '$..price')).toEqual([8, 12, 22, 100])
+    expect(queryJson(store, '$..books[0].title')).toEqual(['A'])
+  })
+
+  it('does not duplicate matches when descending through arrays', () => {
+    expect(queryJson({ a: [[{ b: 1 }], { b: 2 }] }, '$..b')).toEqual([1, 2])
+  })
+
+  it('supports quoted keys, including escapes', () => {
+    expect(titles("books[0]['full name']")).toBe('x')
+    expect(queryJson({ 'a"b': 1, 'c\n': 2 }, '$["a\\"b"]')).toBe(1)
+    expect(queryJson({ 'a"b': 1, 'c\n': 2 }, '$["c\\n"]')).toBe(2)
+  })
+
+  it('reads keys that start with $', () => {
+    expect(titles('$ref')).toBe('top')
+    expect(titles('$.$ref')).toBe('top')
+  })
+
+  it('supports negative indexes, slices and unions', () => {
+    expect(titles('books[-1].price')).toBe(22)
+    expect(queryJson([0, 1, 2, 3, 4], '[1:3]')).toEqual([1, 2])
+    expect(queryJson([0, 1, 2, 3, 4], '[-2:]')).toEqual([3, 4])
+    expect(queryJson([0, 1, 2, 3, 4], '[::2]')).toEqual([0, 2, 4])
+    expect(queryJson([0, 1, 2, 3, 4], '[::-1]')).toEqual([4, 3, 2, 1, 0])
+    expect(queryJson([0, 1, 2], '[0,2]')).toEqual([0, 2])
+    expect(titles("books[0]['title','price']")).toEqual(['A', 8])
+  })
+
+  it('supports wildcards on objects', () => {
+    expect(queryJson({ a: 1, b: 2 }, '$.*')).toEqual([1, 2])
+  })
+
+  it('filters with comparisons and logic', () => {
+    expect(titles('$.books[?(@.price < 10)].title')).toEqual(['A'])
+    expect(titles('books[?(@.price > 10 && @.stock == true)].title')).toEqual(["C's"])
+    expect(titles('books[?@.price==8||@.price==12].title')).toEqual(['A', 'B'])
+    expect(titles("books[?(@.title == 'C\\'s')].price")).toEqual([22])
+    expect(titles('books[?(!(@.stock == true))].title')).toEqual(['B'])
+    expect(titles('books[?(@.price > $.limit)].title')).toEqual(['B', "C's"])
+    expect(titles('$..[?(@.price >= 100)].price')).toEqual([100])
+  })
+
+  it('treats a bare path in a filter as an existence check', () => {
+    expect(titles('books[?(@.isbn)].title')).toEqual(['B'])
+    expect(titles('books[?(!@.isbn)].title')).toEqual(['A', "C's"])
+  })
+
+  it('returns an empty array when a filter matches nothing', () => {
+    expect(titles('books[?(@.price > 999)].title')).toEqual([])
+  })
+
+  it('filters arrays of primitives', () => {
+    expect(queryJson([1, 5, 9], '[?(@ > 4)]')).toEqual([5, 9])
+  })
+
+  it('skips elements that lack a key after a wildcard', () => {
+    expect(titles('books[*].isbn')).toEqual([null])
+    expect(() => titles('books[*].nope')).toThrow()
+  })
+
+  it('does not expose inherited properties', () => {
+    expect(() => queryJson({}, 'constructor')).toThrow()
+  })
+
+  it('rejects malformed paths', () => {
+    for (const bad of ['books[', 'books[abc]', 'books[?(@.price <)]', "books['x]", 'books[?(1)]', 'books[::0]']) {
+      expect(() => titles(bad), bad).toThrow()
+    }
+  })
+})
+
+/* ===========================
+   generateSchema
+   =========================== */
+describe('generateSchema', () => {
+  it('infers types, formats and required keys', () => {
+    const schema = generateSchema({ id: 1, score: 1.5, ok: true, none: null, email: 'a@b.co', at: '2024-01-02T03:04:05Z' })
+    expect(schema.$schema).toContain('2020-12')
+    expect(schema.type).toBe('object')
+    expect(schema.properties).toEqual({
+      id: { type: 'integer' }, score: { type: 'number' }, ok: { type: 'boolean' }, none: { type: 'null' },
+      email: { type: 'string', format: 'email' }, at: { type: 'string', format: 'date-time' },
+    })
+    expect(schema.required).toEqual(['id', 'score', 'ok', 'none', 'email', 'at'])
+  })
+
+  it('merges array elements and only requires shared keys', () => {
+    const { items } = generateSchema([{ a: 1, b: 'x' }, { a: 2.5 }])
+    expect(items.properties.a).toEqual({ type: 'number' })
+    expect(items.required).toEqual(['a'])
+  })
+
+  it('handles mixed and empty arrays', () => {
+    expect(generateSchema([1, 'a', null]).items).toEqual({ type: ['integer', 'string', 'null'] })
+    expect(generateSchema([])).not.toHaveProperty('items')
+  })
+
+  it('drops a format that not every string shares', () => {
+    expect(generateSchema(['2024-01-02', 'soon']).items).toEqual({ type: 'string' })
+  })
+
+  it('honours its options', () => {
+    const schema = generateSchema({ email: 'a@b.co' }, { required: false, formats: false })
+    expect(schema).not.toHaveProperty('required')
+    expect(schema.properties.email).toEqual({ type: 'string' })
+  })
+
+  it('keeps a __proto__ key as plain data', () => {
+    const schema = generateSchema(JSON.parse('{"__proto__":{"x":1}}'))
+    expect(Object.hasOwn(schema.properties, '__proto__')).toBe(true)
+  })
+
+  it('produces a schema that its own sample passes', () => {
+    const sample = { users: [{ id: 1, tags: ['a'], meta: null }, { id: 2.5, tags: [], meta: { k: [1, { z: 'q' }] } }] }
+    expect(validate(sample, generateSchema(sample))).toEqual([])
+  })
+})
+
+/* ===========================
+   jsonToSql
+   =========================== */
+describe('jsonToSql', () => {
+  it('builds one INSERT with the union of keys', () => {
+    expect(jsonToSql([{ id: 1, name: 'A' }, { id: 2, ok: true }], { table: 'users' })).toBe(
+      'INSERT INTO "users" ("id", "name", "ok") VALUES\n  (1, \'A\', NULL),\n  (2, NULL, TRUE);'
+    )
+  })
+
+  it('accepts a single object', () => {
+    expect(jsonToSql({ a: null })).toContain('VALUES\n  (NULL);')
+  })
+
+  it('escapes strings and identifiers for each dialect', () => {
+    const row = { 'a"`]b': "O'R\\x" }
+    expect(jsonToSql(row, { dialect: 'postgres' })).toMatch(/"a""`\]b"[^]*'O''R\\x'/)
+    expect(jsonToSql(row, { dialect: 'sqlite' })).toContain("'O''R\\x'")
+    expect(jsonToSql(row, { dialect: 'mysql' })).toContain("`a\"``]b`")
+    expect(jsonToSql(row, { dialect: 'mysql' })).toContain("'O''R\\\\x'")
+    expect(jsonToSql(row, { dialect: 'sqlserver' })).toContain('[a"`]]b]')
+    expect(jsonToSql(row, { dialect: 'sqlserver' })).toContain("N'O''R\\x'")
+  })
+
+  it('writes booleans as 1 and 0 where needed', () => {
+    expect(jsonToSql({ a: true, b: false }, { dialect: 'sqlite' })).toContain('(1, 0)')
+  })
+
+  it('stores nested values as JSON text', () => {
+    expect(jsonToSql({ tags: ["it's"] })).toContain(`'["it''s"]'`)
+  })
+
+  it('infers column types for CREATE TABLE', () => {
+    const sql = jsonToSql([{ i: 1, f: 1, b: true, j: [], s: 'x', m: 1, n: null }, { f: 1.5, m: 'x' }], { createTable: true, table: 'app.t' })
+    expect(sql).toContain('CREATE TABLE "app"."t" (\n  "i" BIGINT,\n  "f" DOUBLE PRECISION,\n  "b" BOOLEAN,\n  "j" JSONB,\n  "s" TEXT,\n  "m" TEXT,\n  "n" TEXT\n);')
+  })
+
+  it('splits inserts at 1000 rows', () => {
+    const sql = jsonToSql(Array.from({ length: 1001 }, (_, id) => ({ id })))
+    expect(sql.match(/INSERT INTO/g)).toHaveLength(2)
+  })
+
+  it('rejects input that is not made of objects', () => {
+    for (const bad of [[], [1], [[1]], null, 'x', [{}]]) expect(() => jsonToSql(bad)).toThrow()
+  })
+})
+
+/* ===========================
+   signJwt
+   =========================== */
+describe('signJwt', () => {
+  const pem = der => `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...new Uint8Array(der)))}\n-----END PRIVATE KEY-----`
+  const bytes = b64 => Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+
+  it('matches the well-known HS256 example token', async () => {
+    const token = await signJwt({ sub: '1234567890', name: 'John Doe', iat: 1516239022 }, 'your-256-bit-secret')
+    expect(token).toBe('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c')
+  })
+
+  it('round-trips unicode through decodeJwt', async () => {
+    const payload = { name: 'Zoë 日本' }
+    expect(decodeJwt(await signJwt(payload, 's')).payload).toEqual(payload)
+  })
+
+  it('accepts a Base64 secret', async () => {
+    expect(await signJwt({ a: 1 }, btoa('secret'), { secretIsBase64: true })).toBe(await signJwt({ a: 1 }, 'secret'))
+  })
+
+  const rsa = { modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }
+  it.each([
+    ['RS256', { name: 'RSASSA-PKCS1-v1_5', ...rsa }, { name: 'RSASSA-PKCS1-v1_5' }],
+    ['PS256', { name: 'RSA-PSS', ...rsa }, { name: 'RSA-PSS', saltLength: 32 }],
+    ['ES256', { name: 'ECDSA', namedCurve: 'P-256' }, { name: 'ECDSA', hash: 'SHA-256' }],
+    ['ES384', { name: 'ECDSA', namedCurve: 'P-384' }, { name: 'ECDSA', hash: 'SHA-384' }],
+    ['EdDSA', { name: 'Ed25519' }, { name: 'Ed25519' }],
+  ])('signs %s tokens that the public key verifies', async (alg, keyAlg, verifyAlg) => {
+    const pair = await crypto.subtle.generateKey(keyAlg, true, ['sign', 'verify'])
+    const keys = [
+      pem(await crypto.subtle.exportKey('pkcs8', pair.privateKey)),
+      JSON.stringify({ ...await crypto.subtle.exportKey('jwk', pair.privateKey), use: 'sig', alg }),
+    ]
+    for (const key of keys) {
+      const [h, p, sig] = (await signJwt({ a: 1 }, key, { alg })).split('.')
+      expect(decodeJwt(`${h}.${p}.${sig}`).header).toEqual({ alg, typ: 'JWT' })
+      expect(await crypto.subtle.verify(verifyAlg, pair.publicKey, bytes(sig), new TextEncoder().encode(`${h}.${p}`))).toBe(true)
+    }
+  })
+
+  it('gives clear errors for bad input', async () => {
+    await expect(signJwt([1], 's')).rejects.toThrow('JSON object')
+    await expect(signJwt({}, '')).rejects.toThrow('Enter a secret')
+    await expect(signJwt({}, 's', { alg: 'none' })).rejects.toThrow('Unsupported algorithm')
+    await expect(signJwt({}, 'junk', { alg: 'RS256' })).rejects.toThrow('Could not read the private key')
+    await expect(signJwt({}, '-----BEGIN RSA PRIVATE KEY-----', { alg: 'RS256' })).rejects.toThrow('openssl')
+  })
+})
+
+/* ===========================
+   JSON Viewer helpers
+   =========================== */
+describe('formatPath', () => {
+  it('writes paths that queryJson resolves', () => {
+    const data = { users: [{ 'full "name"': 'A' }], '': 1, 'x.y': 2 }
+    for (const keys of [['users', 0, 'full "name"'], [''], ['x.y'], ['users']]) {
+      const expected = keys.reduce((v, k) => v[k], data)
+      expect(queryJson(data, formatPath(keys))).toEqual(expected)
+    }
+    expect(formatPath(['users', 0, 'full "name"'])).toBe('$.users[0]["full \\"name\\""]')
+    expect(formatPath([])).toBe('$')
+  })
+})
+
+describe('findMatches', () => {
+  const data = { Name: 'bob', list: [{ bobcat: 1 }, 'x'], n: null }
+
+  it('matches keys and values, ignoring case', () => {
+    expect(findMatches(data, 'BOB')).toEqual([['Name'], ['list', 0, 'bobcat']])
+    expect(findMatches(data, 'null')).toEqual([['n']])
+  })
+
+  it('stops at the limit', () => {
+    expect(findMatches(['a', 'a', 'a'], 'a', 2)).toHaveLength(2)
   })
 })

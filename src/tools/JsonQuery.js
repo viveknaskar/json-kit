@@ -85,7 +85,7 @@ export function init() {
       output.className = 'output-area'
       output.dataset.raw = json
 
-      const desc = Array.isArray(result) ? `${result.length} results` : '1 result'
+      const desc = Array.isArray(result) && result.length !== 1 ? `${result.length} results` : '1 result'
       setStatus(`✓ Query returned ${desc}`, 'success')
     } catch (e) {
       output.textContent = ''
@@ -102,100 +102,348 @@ export function init() {
 }
 
 /**
- * Query JSON data using a path expression.
+ * Query JSON data using a path expression (a practical subset of JSONPath).
  * Supports:
  *   - dot notation:       "a.b.c"
- *   - array index:        "arr[0]"
- *   - wildcard:           "arr[*]"
- *   - chained wildcard:   "arr[*].name"
- *   - mixed:              "users[0].address.city"
- *   - root:               "" or "."  → returns the whole document
+ *   - quoted keys:        "a['some key']"
+ *   - array index:        "arr[0]", "arr[-1]"
+ *   - slice:              "arr[0:5]", "arr[::2]"
+ *   - union:              "arr[0,2]", "a['x','y']"
+ *   - wildcard:           "arr[*]", "obj.*"
+ *   - recursive descent:  "$..price"
+ *   - filter:             "books[?(@.price < 10 && @.stock)]"
+ *   - root:               "", "." or "$"  → returns the whole document
+ *
+ * A path that can only match one value returns that value; anything else
+ * returns an array of matches.
  * @param {any}    data
  * @param {string} path
  * @returns {any}
  */
 export function queryJson(data, path) {
-  if (!path || path === '.' || path === '$') return data
+  const src = (path || '').trim()
+  if (!src || src === '.' || src === '$') return data
 
-  // Normalize: remove leading $. or $.
-  const normalized = path.replace(/^\$\.?/, '').replace(/^\./, '')
-  if (!normalized) return data
-
-  const segments = parsePath(normalized)
+  const segments = new PathParser(src).parseQuery()
   return evalSegments(data, segments)
 }
 
-/**
- * Parse a path string into an array of segment descriptors.
- * e.g. "users[0].name" → [{key:'users'}, {index:0}, {key:'name'}]
- *      "items[*].id"   → [{key:'items'}, {wildcard:true}, {key:'id'}]
- */
-function parsePath(path) {
-  const segments = []
-  // Tokenize: split on dots and brackets
-  // We use a regex to pull out:  .key   [index]  [*]   key (start)
-  const re = /([^.[]+)|\[(\d+|\*)\]/g
-  let m
-  while ((m = re.exec(path)) !== null) {
-    if (m[1] !== undefined) {
-      segments.push({ type: 'key', key: m[1] })
-    } else if (m[2] === '*') {
-      segments.push({ type: 'wildcard' })
-    } else {
-      segments.push({ type: 'index', index: parseInt(m[2], 10) })
-    }
+/* ---- Parser ---- */
+
+const COMPARISONS = ['==', '!=', '<=', '>=', '<', '>']
+
+class PathParser {
+  constructor(src) {
+    this.src = src
+    this.pos = 0
   }
-  return segments
+
+  parseQuery() {
+    // A leading "$" is the root marker only when a path follows it, so that
+    // keys such as "$ref" can still be queried by name.
+    if (/^\$(?=[.[])/.test(this.src)) this.pos = 1
+    const segments = this.parseSegments(/[^.[]+/y)
+    if (this.pos < this.src.length) this.fail()
+    return segments
+  }
+
+  /**
+   * Parse consecutive segments. `nameRe` decides which characters may appear in
+   * an unquoted key: filters need a stricter set than the top-level path.
+   */
+  parseSegments(nameRe, allowBareStart = true) {
+    const segments = []
+    while (this.pos < this.src.length) {
+      if (this.take('..')) {
+        segments.push({ type: 'descend' })
+        segments.push(this.peek('[') ? this.parseBracket() : this.parseName(nameRe))
+      } else if (this.take('.')) {
+        if (this.pos >= this.src.length) break
+        segments.push(this.peek('[') ? this.parseBracket() : this.parseName(nameRe))
+      } else if (this.peek('[')) {
+        segments.push(this.parseBracket())
+      } else if (allowBareStart) {
+        segments.push(this.parseName(nameRe))
+      } else {
+        break
+      }
+    }
+    return segments
+  }
+
+  parseName(nameRe) {
+    const name = this.match(nameRe)
+    if (!name) this.fail('expected a key name')
+    return name === '*' ? { type: 'wildcard' } : { type: 'key', key: name }
+  }
+
+  parseBracket() {
+    this.expect('[')
+    this.skipSpace()
+
+    let segment
+    if (this.take('*')) {
+      segment = { type: 'wildcard' }
+    } else if (this.take('?')) {
+      segment = { type: 'filter', test: this.parseOr() }
+    } else {
+      const items = [this.parseSelector()]
+      while (this.skipSpace().take(',')) {
+        this.skipSpace()
+        items.push(this.parseSelector())
+      }
+      segment = items.length === 1 ? items[0] : { type: 'union', items }
+    }
+
+    this.skipSpace()
+    this.expect(']')
+    return segment
+  }
+
+  parseSelector() {
+    if (this.peek('"') || this.peek("'")) return { type: 'key', key: this.parseString() }
+
+    const slice = this.match(/(-?\d+)?\s*:\s*(-?\d+)?(?:\s*:\s*(-?\d+)?)?/y)
+    if (slice) {
+      const [start, end, step] = slice.split(':').map(s => (s.trim() ? parseInt(s, 10) : undefined))
+      if (step === 0) throw new Error('Slice step cannot be 0')
+      return { type: 'slice', start, end, step: step ?? 1 }
+    }
+
+    const index = this.match(/-?\d+/y)
+    if (index) return { type: 'index', index: parseInt(index, 10) }
+    this.fail('expected an index, slice, quoted key, * or ?filter')
+  }
+
+  parseString() {
+    const quote = this.src[this.pos++]
+    let out = ''
+    while (this.pos < this.src.length) {
+      const ch = this.src[this.pos++]
+      if (ch === quote) return out
+      if (ch !== '\\') { out += ch; continue }
+
+      const esc = this.src[this.pos++]
+      if (esc === 'u') {
+        const hex = this.match(/[0-9a-fA-F]{4}/y)
+        if (!hex) this.fail('bad \\u escape')
+        out += String.fromCharCode(parseInt(hex, 16))
+      } else {
+        out += { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f' }[esc] ?? esc ?? ''
+      }
+    }
+    throw new Error('Unterminated string in path')
+  }
+
+  /* ---- Filter expressions ---- */
+
+  parseOr() {
+    let left = this.parseAnd()
+    while (this.skipSpace().take('||')) left = { op: '||', left, right: this.parseAnd() }
+    return left
+  }
+
+  parseAnd() {
+    let left = this.parseUnary()
+    while (this.skipSpace().take('&&')) left = { op: '&&', left, right: this.parseUnary() }
+    return left
+  }
+
+  parseUnary() {
+    this.skipSpace()
+    if (this.take('!')) return { op: '!', expr: this.parseUnary() }
+    if (this.take('(')) {
+      const expr = this.parseOr()
+      this.skipSpace()
+      this.expect(')')
+      return expr
+    }
+
+    const left = this.parseOperand()
+    this.skipSpace()
+    const op = COMPARISONS.find(c => this.take(c))
+    if (!op) {
+      if (left.op !== 'path') this.fail('expected a comparison')
+      return { op: 'exists', path: left }
+    }
+    this.skipSpace()
+    return { op, left, right: this.parseOperand() }
+  }
+
+  parseOperand() {
+    if (this.peek('"') || this.peek("'")) return { op: 'literal', value: this.parseString() }
+
+    const root = this.match(/[@$]/y)
+    if (root) return { op: 'path', root, segments: this.parseSegments(/\*|[^\s.[\]()=!<>&|,'"]+/y, false) }
+
+    const num = this.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y)
+    if (num) return { op: 'literal', value: Number(num) }
+
+    const word = this.match(/(?:true|false|null)\b/y)
+    if (word) return { op: 'literal', value: JSON.parse(word) }
+    this.fail('expected @, a string, a number, true, false or null')
+  }
+
+  /* ---- Scanning helpers ---- */
+
+  peek(str) { return this.src.startsWith(str, this.pos) }
+
+  take(str) {
+    if (!this.peek(str)) return false
+    this.pos += str.length
+    return true
+  }
+
+  match(re) {
+    re.lastIndex = this.pos
+    const m = re.exec(this.src)
+    if (!m) return null
+    this.pos = re.lastIndex
+    return m[0]
+  }
+
+  skipSpace() {
+    this.match(/\s*/y)
+    return this
+  }
+
+  expect(str) {
+    if (!this.take(str)) this.fail(`expected "${str}"`)
+  }
+
+  fail(why = 'unexpected character') {
+    const found = this.pos < this.src.length ? `"${this.src[this.pos]}"` : 'end of path'
+    throw new Error(`${why} at position ${this.pos + 1}, found ${found}`)
+  }
 }
 
-/**
- * Evaluate a list of parsed segments against data, supporting wildcards.
- * Wildcards produce arrays; everything else returns a single value.
- */
+/* ---- Evaluator ---- */
+
+const MULTI = new Set(['wildcard', 'slice', 'union', 'filter', 'descend'])
+
 function evalSegments(data, segments) {
   let current = [data]
-  let wildcard = false
+  let multi = false
+  let selective = false   // a filter or slice may legitimately match nothing
 
-  for (const seg of segments) {
+  segments.forEach((seg, i) => {
+    const afterDescend = segments[i - 1]?.type === 'descend'
+    if (MULTI.has(seg.type)) multi = true
+    if (seg.type === 'filter' || seg.type === 'slice') selective = true
+
     const next = []
-
     for (const val of current) {
-      if (seg.type === 'key') {
-        if (val !== null && typeof val === 'object' && !Array.isArray(val)) {
-          if (seg.key in val) {
-            next.push(val[seg.key])
-          } else {
-            throw new Error(`Key "${seg.key}" not found`)
-          }
-        } else if (Array.isArray(val)) {
-          // Auto-iterate arrays for key access (like jq)
-          for (const item of val) {
-            if (item !== null && typeof item === 'object' && !Array.isArray(item) && seg.key in item) {
-              next.push(item[seg.key])
-            }
-          }
-          if (next.length === 0) throw new Error(`Key "${seg.key}" not found in array elements`)
-          wildcard = true
-        } else {
-          throw new Error(`Cannot access key "${seg.key}" on ${typeof val}`)
-        }
-      } else if (seg.type === 'index') {
-        if (!Array.isArray(val)) throw new Error(`Cannot index non-array with [${seg.index}]`)
-        const idx = seg.index < 0 ? val.length + seg.index : seg.index
-        if (idx < 0 || idx >= val.length) throw new Error(`Index [${seg.index}] out of bounds (length ${val.length})`)
-        next.push(val[idx])
-      } else if (seg.type === 'wildcard') {
-        if (!Array.isArray(val)) throw new Error('Wildcard [*] requires an array')
-        next.push(...val)
-        wildcard = true
+      // Like jq, a key applied to an array reads that key from every element.
+      if (seg.type === 'key' && Array.isArray(val) && !afterDescend) {
+        multi = true
+        for (const item of val) pushAll(next, select(item, seg, data))
+      } else {
+        const found = select(val, seg, data)
+        // With a single candidate, say exactly what went wrong. With many,
+        // values that don't match are simply skipped.
+        if (found.length === 0 && !multi) throw new Error(describeMiss(val, seg))
+        pushAll(next, found)
       }
     }
 
+    if (next.length === 0 && !selective) throw new Error('Path produced no results')
     current = next
-    if (current.length === 0) throw new Error('Path produced no results')
+  })
+
+  return multi ? current : current[0]
+}
+
+/** Return the list of values that one segment selects from one value. */
+function select(val, seg, root) {
+  if (val === null || typeof val !== 'object') return seg.type === 'descend' ? [val] : []
+
+  switch (seg.type) {
+    case 'key':
+      return !Array.isArray(val) && Object.hasOwn(val, seg.key) ? [val[seg.key]] : []
+    case 'index': {
+      if (!Array.isArray(val)) return []
+      const idx = seg.index < 0 ? val.length + seg.index : seg.index
+      return idx >= 0 && idx < val.length ? [val[idx]] : []
+    }
+    case 'wildcard':
+      return Object.values(val)
+    case 'slice':
+      return Array.isArray(val) ? sliceArray(val, seg) : []
+    case 'union':
+      return seg.items.flatMap(item => select(val, item, root))
+    case 'filter':
+      return Object.values(val).filter(item => testFilter(seg.test, item, root))
+    case 'descend': {
+      const all = []
+      const stack = [val]
+      while (stack.length) {
+        const node = stack.pop()
+        all.push(node)
+        const children = Object.values(node)
+        for (let i = children.length - 1; i >= 0; i--) {
+          if (children[i] !== null && typeof children[i] === 'object') stack.push(children[i])
+        }
+      }
+      return all
+    }
+  }
+}
+
+function sliceArray(arr, { start, end, step }) {
+  const len = arr.length
+  const abs = n => (n < 0 ? len + n : n)
+  const out = []
+  if (step > 0) {
+    const to = Math.min(abs(end ?? len), len)
+    for (let i = Math.max(abs(start ?? 0), 0); i < to; i += step) out.push(arr[i])
+  } else {
+    const to = end === undefined ? -1 : Math.max(abs(end), -1)
+    for (let i = Math.min(abs(start ?? len - 1), len - 1); i > to; i += step) out.push(arr[i])
+  }
+  return out
+}
+
+function testFilter(node, item, root) {
+  switch (node.op) {
+    case '||':     return testFilter(node.left, item, root) || testFilter(node.right, item, root)
+    case '&&':     return testFilter(node.left, item, root) && testFilter(node.right, item, root)
+    case '!':      return !testFilter(node.expr, item, root)
+    case 'exists': return resolvePath(node.path, item, root).length > 0
   }
 
-  // If wildcard was used (or current has multiple items), return array
-  if (wildcard || current.length > 1) return current
-  return current[0]
+  const a = resolveOperand(node.left, item, root)
+  const b = resolveOperand(node.right, item, root)
+  if (node.op === '==') return a === b
+  if (node.op === '!=') return a !== b
+
+  // Ordering only makes sense between two numbers or two strings
+  if (typeof a !== typeof b || (typeof a !== 'number' && typeof a !== 'string')) return false
+  if (node.op === '<')  return a < b
+  if (node.op === '<=') return a <= b
+  if (node.op === '>')  return a > b
+  return a >= b
+}
+
+function resolveOperand(node, item, root) {
+  return node.op === 'literal' ? node.value : resolvePath(node, item, root)[0]
+}
+
+function resolvePath(node, item, root) {
+  let values = [node.root === '@' ? item : root]
+  for (const seg of node.segments) values = values.flatMap(v => select(v, seg, root))
+  return values
+}
+
+function describeMiss(val, seg) {
+  const kind = val === null ? 'null' : Array.isArray(val) ? 'array' : typeof val
+  if (seg.type === 'key') {
+    return kind === 'object' ? `Key "${seg.key}" not found` : `Cannot access key "${seg.key}" on ${kind}`
+  }
+  if (kind !== 'array') return `Cannot index ${kind} with [${seg.index}]`
+  return `Index [${seg.index}] out of bounds (length ${val.length})`
+}
+
+// push(...items) overflows the call stack on very large arrays
+function pushAll(target, items) {
+  for (const item of items) target.push(item)
 }

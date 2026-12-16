@@ -37,6 +37,10 @@ import { init as initRemoveNulls      } from './tools/RemoveNulls.js'
 import { init as initPickOmitKeys     } from './tools/PickOmitKeys.js'
 import { init as initMockJson         } from './tools/MockJson.js'
 import { init as initJwtDecode        } from './tools/JwtDecode.js'
+import { init as initJwtEncode        } from './tools/JwtEncode.js'
+import { init as initJsonViewer       } from './tools/JsonViewer.js'
+import { init as initJsonToSql        } from './tools/JsonToSql.js'
+import { init as initJsonSchemaGenerator } from './tools/JsonSchemaGenerator.js'
 
 document.addEventListener('DOMContentLoaded', () => {
   // Boot the SPA shell
@@ -68,6 +72,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initPickOmitKeys()
   initMockJson()
   initJwtDecode()
+  initJwtEncode()
+  initJsonViewer()
+  initJsonToSql()
+  initJsonSchemaGenerator()
 
   // Restore view from URL hash (e.g. direct link to a tool)
   app.restoreFromHash()
