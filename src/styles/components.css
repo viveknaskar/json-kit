@@ -103,7 +103,7 @@
 
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
   font-weight: 600;
 }
@@ -251,8 +251,10 @@ textarea.code-area::placeholder {
   border-color: transparent;
 }
 
+[data-theme="light"] .toast.toast-success { color: #fff; }
+
 .toast.toast-error {
-  background: #ef4444;
+  background: #dc2626;
   color: #fff;
   border-color: transparent;
 }

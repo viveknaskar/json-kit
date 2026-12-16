@@ -9,6 +9,7 @@ export function init() {
   const inputB  = document.getElementById('diff-b')
   const output  = document.getElementById('diff-output')
   const summary = document.getElementById('diff-summary')
+  const status  = document.getElementById('diff-status')   // read out by screen readers
 
   if (!inputA) return
 
@@ -30,6 +31,7 @@ export function init() {
         <p>Enter JSON in both panels and click Compare to see the differences.</p>
       </div>`
     summary.style.display = 'none'
+    status.textContent = ''
     output.dataset.raw = ''
   })
 
@@ -59,6 +61,7 @@ export function init() {
 
   function showDiffError(msg) {
     output.innerHTML = `<div style="color:var(--error);padding:1rem;font-size:0.85rem;">✕ ${escHtml(msg)}</div>`
+    status.textContent = msg
     summary.style.display = 'none'
     output.dataset.raw = ''
   }
@@ -70,6 +73,7 @@ export function init() {
           <span>✓</span><span>JSON objects are identical — no differences found.</span>
         </div>`
       summary.style.display = 'none'
+      status.textContent = 'No differences found'
       output.dataset.raw = 'Objects are identical'
       return
     }
@@ -105,6 +109,7 @@ export function init() {
     output.dataset.raw = rawText
 
     // Summary
+    status.textContent = `${added} added, ${removed} removed, ${changed} changed`
     summary.style.display = 'flex'
     document.getElementById('diff-added-count').textContent   = `${added} added`
     document.getElementById('diff-removed-count').textContent = `${removed} removed`

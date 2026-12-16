@@ -77,6 +77,7 @@ export function showToast(msg, type = 'info', duration = 3000) {
   if (!container) {
     container = document.createElement('div')
     container.id = 'toast-container'
+    container.setAttribute('role', 'status')
     document.body.appendChild(container)
   }
 

@@ -52,7 +52,7 @@ export default class App {
         ${this.toolViewsHTML()}
       </main>
       ${this.footerHTML()}
-      <div id="toast-container"></div>
+      <div id="toast-container" role="status"></div>
     `
   }
 
@@ -233,7 +233,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="format-input" class="code-area" placeholder='Paste your JSON here…\n\n{"name":"Alice","age":30}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="format-input" aria-label="Input JSON" class="code-area" placeholder='Paste your JSON here…\n\n{"name":"Alice","age":30}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="format-btn">Format JSON</button>
@@ -254,7 +254,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="format-output" class="output-area empty">Formatted JSON will appear here…</div>
             </div>
-            <div class="status-message" id="format-status"></div>
+            <div class="status-message" role="status" id="format-status"></div>
           </div>
         </div>
       </div>
@@ -275,7 +275,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="minify-input" class="code-area" placeholder='Paste formatted JSON to minify…' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="minify-input" aria-label="Input JSON" class="code-area" placeholder='Paste formatted JSON to minify…' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="minify-btn">Minify JSON</button>
@@ -294,7 +294,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="minify-output" class="output-area empty">Minified JSON will appear here…</div>
             </div>
-            <div class="status-message" id="minify-status"></div>
+            <div class="status-message" role="status" id="minify-status"></div>
           </div>
         </div>
       </div>
@@ -315,7 +315,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="sort-input" class="code-area" placeholder='Paste JSON with unsorted keys…' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="sort-input" aria-label="Input JSON" class="code-area" placeholder='Paste JSON with unsorted keys…' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="sort-btn">Sort Keys</button>
@@ -334,7 +334,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="sort-output" class="output-area empty">Sorted JSON will appear here…</div>
             </div>
-            <div class="status-message" id="sort-status"></div>
+            <div class="status-message" role="status" id="sort-status"></div>
           </div>
         </div>
       </div>
@@ -355,7 +355,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="j2c-input" class="code-area" placeholder='[&#10;  {"name":"Alice","age":30},&#10;  {"name":"Bob","age":25}&#10;]' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="j2c-input" aria-label="Input JSON, an array of objects" class="code-area" placeholder='[&#10;  {"name":"Alice","age":30},&#10;  {"name":"Bob","age":25}&#10;]' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="j2c-btn">Convert to CSV</button>
@@ -374,7 +374,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="j2c-output" class="output-area empty">CSV output will appear here…</div>
             </div>
-            <div class="status-message" id="j2c-status"></div>
+            <div class="status-message" role="status" id="j2c-status"></div>
           </div>
         </div>
       </div>
@@ -395,7 +395,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="c2j-input" class="code-area" placeholder='name,age,city&#10;Alice,30,NYC&#10;Bob,25,LA' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="c2j-input" aria-label="Input CSV" class="code-area" placeholder='name,age,city&#10;Alice,30,NYC&#10;Bob,25,LA' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="c2j-btn">Convert to JSON</button>
@@ -414,7 +414,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="c2j-output" class="output-area empty">JSON output will appear here…</div>
             </div>
-            <div class="status-message" id="c2j-status"></div>
+            <div class="status-message" role="status" id="c2j-status"></div>
           </div>
         </div>
       </div>
@@ -435,7 +435,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="j2y-input" class="code-area" placeholder='{"server":{"host":"localhost","port":8080}}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="j2y-input" aria-label="Input JSON" class="code-area" placeholder='{"server":{"host":"localhost","port":8080}}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="j2y-btn">Convert to YAML</button>
@@ -454,7 +454,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="j2y-output" class="output-area empty">YAML output will appear here…</div>
             </div>
-            <div class="status-message" id="j2y-status"></div>
+            <div class="status-message" role="status" id="j2y-status"></div>
           </div>
         </div>
       </div>
@@ -475,7 +475,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="y2j-input" class="code-area" placeholder='server:&#10;  host: localhost&#10;  port: 8080&#10;tags:&#10;  - api&#10;  - v2' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="y2j-input" aria-label="Input YAML" class="code-area" placeholder='server:&#10;  host: localhost&#10;  port: 8080&#10;tags:&#10;  - api&#10;  - v2' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="y2j-btn">Convert to JSON</button>
@@ -494,7 +494,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="y2j-output" class="output-area empty">JSON output will appear here…</div>
             </div>
-            <div class="status-message" id="y2j-status"></div>
+            <div class="status-message" role="status" id="y2j-status"></div>
           </div>
         </div>
       </div>
@@ -515,7 +515,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="j2x-input" class="code-area" placeholder='{"person":{"name":"Alice","age":30},"tags":["admin","user"]}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="j2x-input" aria-label="Input JSON" class="code-area" placeholder='{"person":{"name":"Alice","age":30},"tags":["admin","user"]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="j2x-btn">Convert to XML</button>
@@ -534,7 +534,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="j2x-output" class="output-area empty">XML output will appear here…</div>
             </div>
-            <div class="status-message" id="j2x-status"></div>
+            <div class="status-message" role="status" id="j2x-status"></div>
           </div>
         </div>
       </div>
@@ -555,7 +555,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="x2j-input" class="code-area" placeholder='<?xml version="1.0"?>&#10;<root>&#10;  <person>&#10;    <name>Alice</name>&#10;    <age>30</age>&#10;  </person>&#10;</root>' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="x2j-input" aria-label="Input XML" class="code-area" placeholder='<?xml version="1.0"?>&#10;<root>&#10;  <person>&#10;    <name>Alice</name>&#10;    <age>30</age>&#10;  </person>&#10;</root>' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="x2j-btn">Convert to JSON</button>
@@ -574,7 +574,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="x2j-output" class="output-area empty">JSON output will appear here…</div>
             </div>
-            <div class="status-message" id="x2j-status"></div>
+            <div class="status-message" role="status" id="x2j-status"></div>
           </div>
         </div>
       </div>
@@ -595,7 +595,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="merge-a" class="code-area" placeholder='{"name":"Alice","role":"admin","settings":{"theme":"dark"}}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="merge-a" aria-label="JSON A, the base" class="code-area" placeholder='{"name":"Alice","role":"admin","settings":{"theme":"dark"}}' spellcheck="false" autocomplete="off"></textarea>
             </div>
           </div>
 
@@ -604,7 +604,7 @@ export default class App {
               <span class="pane-label">JSON B (overrides)</span>
             </div>
             <div class="editor-pane-body">
-              <textarea id="merge-b" class="code-area" placeholder='{"role":"user","settings":{"lang":"en"},"email":"alice@example.com"}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="merge-b" aria-label="JSON B, the overrides" class="code-area" placeholder='{"role":"user","settings":{"lang":"en"},"email":"alice@example.com"}' spellcheck="false" autocomplete="off"></textarea>
             </div>
           </div>
         </div>
@@ -613,11 +613,11 @@ export default class App {
           <div class="editor-pane-header">
             <span class="pane-label">Merged Output</span>
             <div class="pane-actions">
-              <select id="merge-strategy" class="btn btn-ghost btn-sm" style="cursor:pointer;">
+              <select id="merge-strategy" aria-label="Merge strategy" class="btn btn-ghost btn-sm" style="cursor:pointer;">
                 <option value="deep">Deep merge</option>
                 <option value="shallow">Shallow merge</option>
               </select>
-              <select id="merge-arrays" class="btn btn-ghost btn-sm" style="cursor:pointer;">
+              <select id="merge-arrays" aria-label="Array handling" class="btn btn-ghost btn-sm" style="cursor:pointer;">
                 <option value="replace">Arrays: replace</option>
                 <option value="concat">Arrays: concat</option>
               </select>
@@ -629,7 +629,7 @@ export default class App {
           <div class="editor-pane-body">
             <div id="merge-output" class="output-area empty">Merged JSON will appear here…</div>
           </div>
-          <div class="status-message" id="merge-status"></div>
+          <div class="status-message" role="status" id="merge-status"></div>
         </div>
       </div>
     `
@@ -649,7 +649,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="diff-a" class="code-area" placeholder='{"name":"Alice","role":"admin"}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="diff-a" aria-label="JSON A, the original" class="code-area" placeholder='{"name":"Alice","role":"admin"}' spellcheck="false" autocomplete="off"></textarea>
             </div>
           </div>
 
@@ -658,7 +658,7 @@ export default class App {
               <span class="pane-label">JSON B (modified)</span>
             </div>
             <div class="editor-pane-body">
-              <textarea id="diff-b" class="code-area" placeholder='{"name":"Alice","role":"user","email":"alice@example.com"}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="diff-b" aria-label="JSON B, the modified version" class="code-area" placeholder='{"name":"Alice","role":"user","email":"alice@example.com"}' spellcheck="false" autocomplete="off"></textarea>
             </div>
           </div>
         </div>
@@ -671,6 +671,7 @@ export default class App {
               <button class="btn btn-secondary btn-sm" id="diff-copy">Copy</button>
             </div>
           </div>
+          <div id="diff-status" class="sr-only" role="status"></div>
           <div id="diff-output" class="diff-output">
             <div class="empty-state">
               <div class="empty-state-icon">{Δ}</div>
@@ -701,7 +702,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="schema-data" class="code-area" placeholder='{"name":"Alice","age":30}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="schema-data" aria-label="JSON data" class="code-area" placeholder='{"name":"Alice","age":30}' spellcheck="false" autocomplete="off"></textarea>
             </div>
           </div>
 
@@ -710,7 +711,7 @@ export default class App {
               <span class="pane-label">JSON Schema</span>
             </div>
             <div class="editor-pane-body">
-              <textarea id="schema-schema" class="code-area" placeholder='{&#10;  "type": "object",&#10;  "required": ["name","age"],&#10;  "properties": {&#10;    "name": {"type":"string","minLength":1},&#10;    "age":  {"type":"number","minimum":0}&#10;  }&#10;}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="schema-schema" aria-label="JSON Schema" class="code-area" placeholder='{&#10;  "type": "object",&#10;  "required": ["name","age"],&#10;  "properties": {&#10;    "name": {"type":"string","minLength":1},&#10;    "age":  {"type":"number","minimum":0}&#10;  }&#10;}' spellcheck="false" autocomplete="off"></textarea>
             </div>
           </div>
         </div>
@@ -722,7 +723,7 @@ export default class App {
               <button class="btn btn-primary btn-sm" id="schema-btn">Validate</button>
             </div>
           </div>
-          <div id="schema-output" class="validation-result">
+          <div id="schema-output" role="status" class="validation-result">
             <div class="empty-state" style="padding:1.5rem;">
               <p>Enter JSON data and a JSON Schema, then click Validate.</p>
             </div>
@@ -744,7 +745,7 @@ export default class App {
               <div class="pane-actions">
                 <div class="separator-group">
                   <span>Separator:</span>
-                  <select id="flatten-sep">
+                  <select id="flatten-sep" aria-label="Key separator">
                     <option value=".">Dot (.)</option>
                     <option value="/">Slash (/)</option>
                     <option value="_">Underscore (_)</option>
@@ -754,7 +755,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="flatten-input" class="code-area" placeholder='{"a":{"b":{"c":1}},"arr":[10,20]}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="flatten-input" aria-label="Input JSON" class="code-area" placeholder='{"a":{"b":{"c":1}},"arr":[10,20]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="flatten-btn">Flatten JSON</button>
@@ -773,7 +774,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="flatten-output" class="output-area empty">Flattened JSON will appear here…</div>
             </div>
-            <div class="status-message" id="flatten-status"></div>
+            <div class="status-message" role="status" id="flatten-status"></div>
           </div>
         </div>
       </div>
@@ -792,7 +793,7 @@ export default class App {
               <div class="pane-actions">
                 <div class="separator-group">
                   <span>Separator:</span>
-                  <select id="unflatten-sep">
+                  <select id="unflatten-sep" aria-label="Key separator">
                     <option value=".">Dot (.)</option>
                     <option value="/">Slash (/)</option>
                     <option value="_">Underscore (_)</option>
@@ -802,7 +803,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="unflatten-input" class="code-area" placeholder='{"a.b.c":1,"arr[0]":10,"arr[1]":20}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="unflatten-input" aria-label="Flat input JSON" class="code-area" placeholder='{"a.b.c":1,"arr[0]":10,"arr[1]":20}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="unflatten-btn">Unflatten JSON</button>
@@ -821,7 +822,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="unflatten-output" class="output-area empty">Nested JSON will appear here…</div>
             </div>
-            <div class="status-message" id="unflatten-status"></div>
+            <div class="status-message" role="status" id="unflatten-status"></div>
           </div>
         </div>
       </div>
@@ -842,11 +843,11 @@ export default class App {
               </div>
             </div>
             <div class="query-input-row">
-              <input type="text" id="query-path" class="query-input" placeholder='e.g.  users[0].name  or  $..users[?(@.id > 1)].name' spellcheck="false" autocomplete="off" />
+              <input type="text" id="query-path" aria-label="JSONPath query" class="query-input" placeholder='e.g.  users[0].name  or  $..users[?(@.id > 1)].name' spellcheck="false" autocomplete="off" />
               <button class="btn btn-primary btn-sm" id="query-btn">Run Query</button>
             </div>
             <div class="editor-pane-body">
-              <textarea id="query-input" class="code-area" placeholder='{"users":[{"name":"Alice","id":1},{"name":"Bob","id":2}]}' spellcheck="false" autocomplete="off" style="min-height:320px;"></textarea>
+              <textarea id="query-input" aria-label="Input JSON" class="code-area" placeholder='{"users":[{"name":"Alice","id":1},{"name":"Bob","id":2}]}' spellcheck="false" autocomplete="off" style="min-height:320px;"></textarea>
             </div>
             <div class="action-bar">
               <div class="stats-bar" id="query-input-stats"><span>0 chars</span></div>
@@ -864,7 +865,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="query-output" class="output-area empty">Query result will appear here…</div>
             </div>
-            <div class="status-message" id="query-status"></div>
+            <div class="status-message" role="status" id="query-status"></div>
           </div>
         </div>
       </div>
@@ -885,7 +886,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="escape-input" class="code-area" placeholder='Paste raw text to escape, or an escaped JSON string to unescape…' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="escape-input" aria-label="Input text" class="code-area" placeholder='Paste raw text to escape, or an escaped JSON string to unescape…' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="escape-btn">Escape →</button>
@@ -905,7 +906,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="escape-output" class="output-area empty">Result will appear here…</div>
             </div>
-            <div class="status-message" id="escape-status"></div>
+            <div class="status-message" role="status" id="escape-status"></div>
           </div>
         </div>
       </div>
@@ -926,7 +927,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="repair-input" class="code-area" placeholder="Paste broken JSON here…\n\n// trailing commas, single quotes, unquoted keys\n{name: 'Alice', scores: [10, 20,],}" spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="repair-input" aria-label="Broken JSON" class="code-area" placeholder="Paste broken JSON here…\n\n// trailing commas, single quotes, unquoted keys\n{name: 'Alice', scores: [10, 20,],}" spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="repair-btn">Repair JSON</button>
@@ -945,7 +946,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="repair-output" class="output-area empty">Repaired JSON will appear here…</div>
             </div>
-            <div class="status-message" id="repair-status"></div>
+            <div class="status-message" role="status" id="repair-status"></div>
           </div>
         </div>
       </div>
@@ -962,12 +963,12 @@ export default class App {
             <div class="editor-pane-header">
               <span class="pane-label">Input JSON</span>
               <div class="pane-actions">
-                <input id="j2ts-root-name" class="inline-input" type="text" placeholder="Root name (e.g. User)" maxlength="64" style="width:140px;" />
+                <input id="j2ts-root-name" aria-label="Root type name" class="inline-input" type="text" placeholder="Root name (e.g. User)" maxlength="64" style="width:140px;" />
                 <button class="btn btn-ghost btn-sm" id="j2ts-clear">Clear</button>
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="j2ts-input" class="code-area" placeholder='{"id":1,"name":"Alice","roles":["admin"]}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="j2ts-input" aria-label="Input JSON" class="code-area" placeholder='{"id":1,"name":"Alice","roles":["admin"]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="j2ts-btn">Generate Types</button>
@@ -986,7 +987,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="j2ts-output" class="output-area empty">TypeScript interfaces will appear here…</div>
             </div>
-            <div class="status-message" id="j2ts-status"></div>
+            <div class="status-message" role="status" id="j2ts-status"></div>
           </div>
         </div>
       </div>
@@ -1007,7 +1008,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="j2md-input" class="code-area" placeholder='[{"name":"Alice","age":30},{"name":"Bob","age":25}]' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="j2md-input" aria-label="Input JSON array" class="code-area" placeholder='[{"name":"Alice","age":30},{"name":"Bob","age":25}]' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="j2md-btn">Convert to Table</button>
@@ -1026,7 +1027,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="j2md-output" class="output-area empty">Markdown table will appear here…</div>
             </div>
-            <div class="status-message" id="j2md-status"></div>
+            <div class="status-message" role="status" id="j2md-status"></div>
           </div>
         </div>
       </div>
@@ -1047,7 +1048,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="b64-input" class="code-area" placeholder='Paste text or JSON to encode, or a Base64 string to decode…' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="b64-input" aria-label="Input text" class="code-area" placeholder='Paste text or JSON to encode, or a Base64 string to decode…' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="b64-encode-btn">Encode →</button>
@@ -1067,7 +1068,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="b64-output" class="output-area empty">Result will appear here…</div>
             </div>
-            <div class="status-message" id="b64-status"></div>
+            <div class="status-message" role="status" id="b64-status"></div>
           </div>
         </div>
       </div>
@@ -1088,7 +1089,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="rn-input" class="code-area" placeholder='{"name":"Alice","age":null,"email":"","tags":[]}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="rn-input" aria-label="Input JSON" class="code-area" placeholder='{"name":"Alice","age":null,"email":"","tags":[]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="rn-btn">Clean JSON</button>
@@ -1110,7 +1111,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="rn-output" class="output-area empty">Cleaned JSON will appear here…</div>
             </div>
-            <div class="status-message" id="rn-status"></div>
+            <div class="status-message" role="status" id="rn-status"></div>
           </div>
         </div>
       </div>
@@ -1131,10 +1132,10 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="po-input" class="code-area" placeholder='{"id":1,"name":"Alice","password":"secret","address":{"city":"NYC"}}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="po-input" aria-label="Input JSON" class="code-area" placeholder='{"id":1,"name":"Alice","password":"secret","address":{"city":"NYC"}}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
-              <input id="po-keys" class="inline-input" type="text" placeholder="Key paths, comma-separated (e.g. name, address.city)" style="flex:1;min-width:0;" />
+              <input id="po-keys" aria-label="Key paths, separated by commas" class="inline-input" type="text" placeholder="Key paths, comma-separated (e.g. name, address.city)" style="flex:1;min-width:0;" />
             </div>
             <div class="action-bar" style="padding-top:0;">
               <button class="btn btn-primary" id="po-pick-btn">Pick →</button>
@@ -1154,7 +1155,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="po-output" class="output-area empty">Result will appear here…</div>
             </div>
-            <div class="status-message" id="po-status"></div>
+            <div class="status-message" role="status" id="po-status"></div>
           </div>
         </div>
       </div>
@@ -1175,7 +1176,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="mg-schema" class="code-area" placeholder='{"type":"object","required":["id","name","email"],"properties":{"id":{"type":"integer"},"name":{"type":"string"},"email":{"type":"string","format":"email"},"active":{"type":"boolean"}}}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="mg-schema" aria-label="JSON Schema" class="code-area" placeholder='{"type":"object","required":["id","name","email"],"properties":{"id":{"type":"integer"},"name":{"type":"string"},"email":{"type":"string","format":"email"},"active":{"type":"boolean"}}}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="mg-btn">Generate</button>
@@ -1198,7 +1199,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="mg-output" class="output-area empty">Mock data will appear here…</div>
             </div>
-            <div class="status-message" id="mg-status"></div>
+            <div class="status-message" role="status" id="mg-status"></div>
           </div>
         </div>
       </div>
@@ -1219,7 +1220,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="jd-input" class="code-area" placeholder="Paste a JWT token here…&#10;&#10;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="jd-input" aria-label="JWT token" class="code-area" placeholder="Paste a JWT token here…&#10;&#10;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="jd-btn">Decode</button>
@@ -1233,7 +1234,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="jd-output" class="output-area empty">Paste a JWT token to decode it.</div>
             </div>
-            <div class="status-message" id="jd-status"></div>
+            <div class="status-message" role="status" id="jd-status"></div>
           </div>
         </div>
       </div>
@@ -1254,7 +1255,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="jv-input" class="code-area" placeholder='{"users":[{"name":"Alice","id":1},{"name":"Bob","id":2}]}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="jv-input" aria-label="Input JSON" class="code-area" placeholder='{"users":[{"name":"Alice","id":1},{"name":"Bob","id":2}]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="jv-btn">View Tree</button>
@@ -1284,7 +1285,7 @@ export default class App {
               <button class="btn btn-secondary btn-sm" id="jv-copy-path">Copy path</button>
               <button class="btn btn-secondary btn-sm" id="jv-copy-value">Copy value</button>
             </div>
-            <div class="status-message" id="jv-status"></div>
+            <div class="status-message" role="status" id="jv-status"></div>
           </div>
         </div>
       </div>
@@ -1305,7 +1306,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="j2sql-input" class="code-area" placeholder='[&#10;  {"id":1,"name":"Alice","active":true},&#10;  {"id":2,"name":"Bob","active":false}&#10;]' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="j2sql-input" aria-label="Input JSON, an array of objects" class="code-area" placeholder='[&#10;  {"id":1,"name":"Alice","active":true},&#10;  {"id":2,"name":"Bob","active":false}&#10;]' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="j2sql-btn">Convert to SQL</button>
@@ -1332,7 +1333,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="j2sql-output" class="output-area empty">SQL statements will appear here…</div>
             </div>
-            <div class="status-message" id="j2sql-status"></div>
+            <div class="status-message" role="status" id="j2sql-status"></div>
           </div>
         </div>
       </div>
@@ -1353,7 +1354,7 @@ export default class App {
               </div>
             </div>
             <div class="editor-pane-body">
-              <textarea id="sg-input" class="code-area" placeholder='{"id":1,"email":"alice@example.com","tags":["admin"]}' spellcheck="false" autocomplete="off"></textarea>
+              <textarea id="sg-input" aria-label="Sample JSON" class="code-area" placeholder='{"id":1,"email":"alice@example.com","tags":["admin"]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="sg-btn">Generate Schema</button>
@@ -1374,7 +1375,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="sg-output" class="output-area empty">JSON Schema will appear here…</div>
             </div>
-            <div class="status-message" id="sg-status"></div>
+            <div class="status-message" role="status" id="sg-status"></div>
           </div>
         </div>
       </div>
@@ -1430,7 +1431,7 @@ export default class App {
             <div class="editor-pane-body">
               <div id="je-output" class="output-area empty">Signed token will appear here…</div>
             </div>
-            <div class="status-message" id="je-status"></div>
+            <div class="status-message" role="status" id="je-status"></div>
           </div>
         </div>
       </div>

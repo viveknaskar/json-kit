@@ -15,8 +15,9 @@
   --text-primary: #e8e8ec;
   --text-muted: #8a8a94;
   --text-secondary: #8a8a94;
-  --text-dim: #5a5a64;
+  --text-dim: #85858f;
   --accent: #ff6b4a;
+  --on-accent: #1a0d09;
   --accent-hover: #ff8a70;
   --accent-soft: #ff8a70;
   --accent-glow: rgba(255, 107, 74, 0.15);
@@ -55,14 +56,15 @@
   --text-primary: #111113;
   --text-muted: #5c5c70;
   --text-secondary: #5c5c70;
-  --text-dim: #9090a4;
-  --accent: #e05030;
-  --accent-hover: #c84020;
-  --accent-soft: #c84020;
-  --accent-glow: rgba(224, 80, 48, 0.12);
-  --success: #16a34a;
-  --green: #16a34a;
-  --error: #dc2626;
+  --text-dim: #6b6b80;
+  --accent: #c03a1c;
+  --on-accent: #ffffff;
+  --accent-hover: #a83215;
+  --accent-soft: #a83215;
+  --accent-glow: rgba(192, 58, 28, 0.12);
+  --success: #15803d;
+  --green: #15803d;
+  --error: #c81e1e;
   --warning: #b45309;
   --blue: #2563eb;
   --purple: #7c3aed;
@@ -190,6 +192,16 @@ code, pre {
 ::selection {
   background: var(--accent-glow);
   color: var(--text);
+}
+
+/* ===== SCREEN READER ONLY ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ===== FOCUS ===== */
