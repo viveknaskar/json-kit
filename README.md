@@ -53,6 +53,7 @@ Free, open-source JSON tools that run entirely in your browser. No sign-up, no s
 - **Works offline:** once loaded, every tool works without an internet connection
 - **No sign-up, no limits, no watermarks**
 - **28 tools** covering formatting, conversion, diffing, querying, and more
+- **Tool search:** press `/` anywhere to find a tool by name, format, or action
 - **Dark / light mode** toggle with OS preference detection and sound feedback
 
 ---

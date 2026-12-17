@@ -26,6 +26,8 @@ import { signJwt } from '../../src/tools/JwtEncode.js'
 import { generateSchema } from '../../src/tools/JsonSchemaGenerator.js'
 import { jsonToSql } from '../../src/tools/JsonToSql.js'
 import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
+import { matchTools } from '../../src/core/ToolSearch.js'
+import { tools } from '../../src/core/App.js'
 
 /* ===========================
    countStats
@@ -2722,5 +2724,35 @@ describe('findMatches', () => {
 
   it('stops at the limit', () => {
     expect(findMatches(['a', 'a', 'a'], 'a', 2)).toHaveLength(2)
+  })
+})
+
+/* ===========================
+   matchTools
+   =========================== */
+describe('matchTools', () => {
+  const ids = query => matchTools(tools, query).map(t => t.id)
+
+  it('returns every tool for an empty query', () => {
+    expect(matchTools(tools, '  ')).toHaveLength(tools.length)
+  })
+
+  it('matches names, ignoring case and extra spaces', () => {
+    expect(ids('  jwt  DECODER ')).toEqual(['jwt-decode'])
+  })
+
+  it('needs every word to match, in any order', () => {
+    expect(ids('csv json convert')).toEqual(['json-to-csv', 'csv-to-json'])
+  })
+
+  it.each([
+    ['beautify', 'format-json'], ['compare', 'json-diff'], ['jsonpath', 'json-query'],
+    ['mysql', 'json-to-sql'], ['tree', 'json-viewer'], ['fake', 'mock-json'], ['yml', 'json-to-yaml'],
+  ])('finds "%s" by what people call it', (query, id) => {
+    expect(ids(query)[0]).toBe(id)
+  })
+
+  it('returns nothing when no tool fits', () => {
+    expect(ids('zzz')).toEqual([])
   })
 })

@@ -2,38 +2,41 @@
    App.js — SPA shell with routing and HTML rendering
    ============================================ */
 
-const tools = [
+import { initToolSearch } from './ToolSearch.js'
+
+// `keywords` holds extra search terms that aren't in the name or description
+export const tools = [
   // Essentials
-  { id: 'format-json',    name: 'Format & Validate',  desc: 'Prettify JSON and detect errors with line numbers',       icon: '✦', accent: '#3b82f6', category: 'essentials' },
-  { id: 'minify-json',    name: 'Minify JSON',         desc: 'Compress JSON by removing all whitespace',                icon: '⊟', accent: '#8b5cf6', category: 'essentials' },
-  { id: 'sort-keys',      name: 'Sort Keys',           desc: 'Sort all JSON object keys alphabetically',                icon: '⇅', accent: '#06b6d4', category: 'essentials' },
-  { id: 'repair-json',    name: 'Repair JSON',         desc: 'Fix trailing commas, single quotes, unquoted keys and comments', icon: '⚙', accent: '#f43f5e', category: 'essentials' },
-  { id: 'escape-json',    name: 'Escape / Unescape',   desc: 'Escape a string for use inside JSON, or unescape it back',        icon: '⇔', accent: '#0ea5e9', category: 'essentials' },
-  { id: 'json-viewer',    name: 'JSON Viewer',         desc: 'Explore JSON as a searchable, collapsible tree',           icon: '⊢', accent: '#22c55e', category: 'essentials' },
+  { id: 'format-json',    name: 'Format & Validate',  desc: 'Prettify JSON and detect errors with line numbers',       icon: '✦', accent: '#3b82f6', category: 'essentials', keywords: 'beautify pretty print indent lint check syntax' },
+  { id: 'minify-json',    name: 'Minify JSON',         desc: 'Compress JSON by removing all whitespace',                icon: '⊟', accent: '#8b5cf6', category: 'essentials', keywords: 'compact shrink' },
+  { id: 'sort-keys',      name: 'Sort Keys',           desc: 'Sort all JSON object keys alphabetically',                icon: '⇅', accent: '#06b6d4', category: 'essentials', keywords: 'order alphabetize' },
+  { id: 'repair-json',    name: 'Repair JSON',         desc: 'Fix trailing commas, single quotes, unquoted keys and comments', icon: '⚙', accent: '#f43f5e', category: 'essentials', keywords: 'fix broken invalid' },
+  { id: 'escape-json',    name: 'Escape / Unescape',   desc: 'Escape a string for use inside JSON, or unescape it back',        icon: '⇔', accent: '#0ea5e9', category: 'essentials', keywords: 'stringify quotes' },
+  { id: 'json-viewer',    name: 'JSON Viewer',         desc: 'Explore JSON as a searchable, collapsible tree',           icon: '⊢', accent: '#22c55e', category: 'essentials', keywords: 'explorer browse' },
   // Convert
-  { id: 'json-to-csv',    name: 'JSON to CSV',         desc: 'Convert JSON arrays to CSV spreadsheet format',           icon: '⇢', accent: '#10b981', category: 'convert'   },
-  { id: 'csv-to-json',    name: 'CSV to JSON',         desc: 'Convert CSV data to a JSON array',                        icon: '⇠', accent: '#f59e0b', category: 'convert'   },
-  { id: 'json-to-yaml',   name: 'JSON to YAML',        desc: 'Convert JSON to human-readable YAML format',              icon: '⟿', accent: '#ef4444', category: 'convert'   },
-  { id: 'yaml-to-json',   name: 'YAML to JSON',        desc: 'Convert YAML configuration back to JSON',                 icon: '⟻', accent: '#ec4899', category: 'convert'   },
+  { id: 'json-to-csv',    name: 'JSON to CSV',         desc: 'Convert JSON arrays to CSV spreadsheet format',           icon: '⇢', accent: '#10b981', category: 'convert', keywords: 'excel export' },
+  { id: 'csv-to-json',    name: 'CSV to JSON',         desc: 'Convert CSV data to a JSON array',                        icon: '⇠', accent: '#f59e0b', category: 'convert', keywords: 'excel import' },
+  { id: 'json-to-yaml',   name: 'JSON to YAML',        desc: 'Convert JSON to human-readable YAML format',              icon: '⟿', accent: '#ef4444', category: 'convert', keywords: 'yml' },
+  { id: 'yaml-to-json',   name: 'YAML to JSON',        desc: 'Convert YAML configuration back to JSON',                 icon: '⟻', accent: '#ec4899', category: 'convert', keywords: 'yml' },
   { id: 'json-to-xml',    name: 'JSON to XML',         desc: 'Convert JSON to structured XML markup',                   icon: '⟩', accent: '#0891b2', category: 'convert'   },
   { id: 'xml-to-json',    name: 'XML to JSON',         desc: 'Parse XML and convert it back to JSON',                   icon: '⟨', accent: '#7c3aed', category: 'convert'   },
-  { id: 'json-to-ts',     name: 'JSON to TypeScript',  desc: 'Generate TypeScript interfaces from a JSON object',       icon: 'TS', accent: '#3178c6', category: 'convert'   },
+  { id: 'json-to-ts',     name: 'JSON to TypeScript',  desc: 'Generate TypeScript interfaces from a JSON object',       icon: 'TS', accent: '#3178c6', category: 'convert', keywords: 'types interface' },
   { id: 'json-to-table',  name: 'JSON to Markdown',    desc: 'Convert a JSON array to a Markdown table',                icon: '⊟', accent: '#059669', category: 'convert'   },
-  { id: 'json-to-sql',    name: 'JSON to SQL',         desc: 'Generate INSERT statements from a JSON array',            icon: '⛁', accent: '#2563eb', category: 'convert'   },
+  { id: 'json-to-sql',    name: 'JSON to SQL',         desc: 'Generate INSERT statements from a JSON array',            icon: '⛁', accent: '#2563eb', category: 'convert', keywords: 'database create table postgres mysql sqlite server' },
   // Analyze & Transform
-  { id: 'json-merge',     name: 'JSON Merge',          desc: 'Deep merge two JSON objects, with B values taking precedence', icon: '⊞', accent: '#6366f1', category: 'transform' },
-  { id: 'json-diff',      name: 'JSON Diff',           desc: 'Compare two JSON objects and highlight differences',      icon: '⊕', accent: '#f97316', category: 'transform' },
-  { id: 'json-schema',    name: 'Schema Validator',    desc: 'Validate JSON against a JSON Schema definition',          icon: '✓', accent: '#84cc16', category: 'transform' },
+  { id: 'json-merge',     name: 'JSON Merge',          desc: 'Deep merge two JSON objects, with B values taking precedence', icon: '⊞', accent: '#6366f1', category: 'transform', keywords: 'combine join' },
+  { id: 'json-diff',      name: 'JSON Diff',           desc: 'Compare two JSON objects and highlight differences',      icon: '⊕', accent: '#f97316', category: 'transform', keywords: 'difference changes' },
+  { id: 'json-schema',    name: 'Schema Validator',    desc: 'Validate JSON against a JSON Schema definition',          icon: '✓', accent: '#84cc16', category: 'transform', keywords: 'check' },
   { id: 'schema-gen',     name: 'Schema Generator',    desc: 'Infer a JSON Schema from sample JSON data',               icon: '§', accent: '#65a30d', category: 'transform' },
-  { id: 'flatten-json',   name: 'Flatten JSON',        desc: 'Flatten nested objects to dot-notation keys',             icon: '⬇', accent: '#14b8a6', category: 'transform' },
-  { id: 'unflatten-json', name: 'Unflatten JSON',      desc: 'Restore dot-notation keys to nested structure',           icon: '⬆', accent: '#a855f7', category: 'transform' },
-  { id: 'json-query',     name: 'JSON Query',          desc: 'Extract data using JSONPath, with wildcards and filters', icon: '⌕', accent: '#fb923c', category: 'transform' },
+  { id: 'flatten-json',   name: 'Flatten JSON',        desc: 'Flatten nested objects to dot-notation keys',             icon: '⬇', accent: '#14b8a6', category: 'transform', keywords: 'dot paths' },
+  { id: 'unflatten-json', name: 'Unflatten JSON',      desc: 'Restore dot-notation keys to nested structure',           icon: '⬆', accent: '#a855f7', category: 'transform', keywords: 'nest expand' },
+  { id: 'json-query',     name: 'JSON Query',          desc: 'Extract data using JSONPath, with wildcards and filters', icon: '⌕', accent: '#fb923c', category: 'transform', keywords: 'jsonpath search find jq' },
   { id: 'base64-json',    name: 'Base64 Encode/Decode',desc: 'Encode text or JSON to Base64, or decode it back',        icon: '64', accent: '#d97706', category: 'transform' },
-  { id: 'remove-nulls',   name: 'Remove Nulls',        desc: 'Strip null values, empty strings, and empty collections', icon: '∅', accent: '#dc2626', category: 'transform' },
-  { id: 'pick-omit',      name: 'Pick / Omit Keys',    desc: 'Extract or remove specific key paths from a JSON object', icon: '⋯', accent: '#0d9488', category: 'transform' },
-  { id: 'mock-json',      name: 'Mock Generator',      desc: 'Generate realistic fake JSON data from a JSON Schema',    icon: '⚄', accent: '#7c3aed', category: 'transform' },
-  { id: 'jwt-decode',     name: 'JWT Decoder',         desc: 'Decode and inspect JWT headers, payloads, claims, and expiry', icon: '⊡', accent: '#0284c7', category: 'transform' },
-  { id: 'jwt-encode',     name: 'JWT Generator',       desc: 'Sign JWTs with HMAC, RSA, ECDSA or EdDSA keys',           icon: '⊠', accent: '#0369a1', category: 'transform' },
+  { id: 'remove-nulls',   name: 'Remove Nulls',        desc: 'Strip null values, empty strings, and empty collections', icon: '∅', accent: '#dc2626', category: 'transform', keywords: 'clean empty' },
+  { id: 'pick-omit',      name: 'Pick / Omit Keys',    desc: 'Extract or remove specific key paths from a JSON object', icon: '⋯', accent: '#0d9488', category: 'transform', keywords: 'select filter exclude' },
+  { id: 'mock-json',      name: 'Mock Generator',      desc: 'Generate realistic fake JSON data from a JSON Schema',    icon: '⚄', accent: '#7c3aed', category: 'transform', keywords: 'fake test sample' },
+  { id: 'jwt-decode',     name: 'JWT Decoder',         desc: 'Decode and inspect JWT headers, payloads, claims, and expiry', icon: '⊡', accent: '#0284c7', category: 'transform', keywords: 'token' },
+  { id: 'jwt-encode',     name: 'JWT Generator',       desc: 'Sign JWTs with HMAC, RSA, ECDSA or EdDSA keys',           icon: '⊠', accent: '#0369a1', category: 'transform', keywords: 'token encoder create hs256 rs256 es256' },
 ]
 
 export default class App {
@@ -42,6 +45,10 @@ export default class App {
     this.currentView = 'home'
     this.render()
     this.initNav()
+    this.search = initToolSearch(tools, {
+      openTool: id => this.showTool(id),
+      goHome:   () => this.showHome(),
+    })
   }
 
   render() {
@@ -84,6 +91,11 @@ export default class App {
         <section class="hero">
           <h1 class="hero-title">Free JSON tools,<br><em>no server needed</em></h1>
           <p class="hero-tagline">Format, convert, diff, query and merge JSON right in your browser. No uploads to servers. No sign-up. ${tools.length} tools and counting.</p>
+          <div class="tool-search" role="search">
+            <input type="search" id="tool-search" class="tool-search-input" placeholder="Search tools" aria-label="Search tools" aria-describedby="tool-search-status" spellcheck="false" autocomplete="off" />
+            <kbd class="tool-search-key" aria-hidden="true">/</kbd>
+            <p id="tool-search-status" class="tool-search-status" role="status"></p>
+          </div>
           <div class="hero-badges">
             <span>Zero uploads</span>
             <span>Runs locally</span>
@@ -1527,6 +1539,7 @@ export default class App {
   }
 
   showHome() {
+    this.search.clear()
     this._activateHome()
     history.pushState({}, '', location.pathname + location.search)
     window.scrollTo({ top: 0, behavior: 'smooth' })
