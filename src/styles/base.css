@@ -85,7 +85,7 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: 100%;   /* follow the browser's font size setting */
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
@@ -133,7 +133,7 @@ button {
 
 textarea, input, select {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
   background: var(--bg-tertiary);
   color: var(--text);
   border: 1px solid var(--border);
@@ -149,7 +149,7 @@ textarea:focus, input:focus, select:focus {
 
 code, pre {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 /* ===== SCROLLBAR ===== */
@@ -212,4 +212,18 @@ code, pre {
 
 .animate-in {
   animation: fadeInUp 0.4s ease forwards;
+}
+
+/* A page title takes focus when its tool opens, but it isn't a control */
+h1:focus { outline: none; }
+
+/* ===== REDUCED MOTION ===== */
+/* Near zero rather than none, so animationend still fires */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

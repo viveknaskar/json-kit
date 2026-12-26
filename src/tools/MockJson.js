@@ -2,7 +2,7 @@
    MockJson.js — Generate mock data from a list of fields or a JSON Schema
    ============================================ */
 
-import { copyToClipboard, downloadText, showPreview } from '../core/Utils.js'
+import { copyToClipboard, downloadText, showPreview, showUndo } from '../core/Utils.js'
 import { jsonToCsv } from './JsonToCsv.js'
 import { jsonToSql } from './JsonToSql.js'
 
@@ -55,7 +55,8 @@ export function init() {
 
   modeBtns.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)))
 
-  document.getElementById('mg-clear').addEventListener('click', () => {
+  document.getElementById('mg-reset').addEventListener('click', () => {
+    const previous = { schema: schemaEl.value, built: builtSchema, fields: [...fieldsEl.children] }
     schemaEl.value = ''
     fieldsEl.textContent = ''
     DEFAULT_FIELDS.forEach(addField)
@@ -63,6 +64,11 @@ export function init() {
     rows = null
     clearOutput()
     setStatus('', '')
+    showUndo('Fields reset', () => {
+      schemaEl.value = previous.schema
+      builtSchema = previous.built
+      fieldsEl.replaceChildren(...previous.fields)
+    })
   })
 
   formatEl.addEventListener('change', () => {

@@ -3,6 +3,7 @@
    ============================================ */
 
 import { initToolSearch } from './ToolSearch.js'
+import { initUndoClear } from './UndoClear.js'
 
 // `keywords` holds extra search terms that aren't in the name or description
 export const tools = [
@@ -44,8 +45,10 @@ export default class App {
   constructor(container) {
     this.container = container
     this.currentView = 'home'
+    this.homeTitle = document.title
     this.render()
     this.initNav()
+    initUndoClear(container)
     this.search = initToolSearch(tools, {
       openTool: id => this.showTool(id),
       goHome:   () => this.showHome(),
@@ -231,7 +234,7 @@ export default class App {
   jsonStudioViewHTML() {
     const t = tools.find(x => x.id === 'json-studio')
     return `
-      <div id="view-json-studio" class="tool-view" role="main">
+      <div id="view-json-studio" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -294,7 +297,7 @@ export default class App {
   formatJsonViewHTML() {
     const t = tools.find(x => x.id === 'format-json')
     return `
-      <div id="view-format-json" class="tool-view" role="main">
+      <div id="view-format-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -341,7 +344,7 @@ export default class App {
   minifyJsonViewHTML() {
     const t = tools.find(x => x.id === 'minify-json')
     return `
-      <div id="view-minify-json" class="tool-view" role="main">
+      <div id="view-minify-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -381,7 +384,7 @@ export default class App {
   sortKeysViewHTML() {
     const t = tools.find(x => x.id === 'sort-keys')
     return `
-      <div id="view-sort-keys" class="tool-view" role="main">
+      <div id="view-sort-keys" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -421,7 +424,7 @@ export default class App {
   jsonToCsvViewHTML() {
     const t = tools.find(x => x.id === 'json-to-csv')
     return `
-      <div id="view-json-to-csv" class="tool-view" role="main">
+      <div id="view-json-to-csv" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -461,7 +464,7 @@ export default class App {
   csvToJsonViewHTML() {
     const t = tools.find(x => x.id === 'csv-to-json')
     return `
-      <div id="view-csv-to-json" class="tool-view" role="main">
+      <div id="view-csv-to-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -501,7 +504,7 @@ export default class App {
   jsonToYamlViewHTML() {
     const t = tools.find(x => x.id === 'json-to-yaml')
     return `
-      <div id="view-json-to-yaml" class="tool-view" role="main">
+      <div id="view-json-to-yaml" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -541,7 +544,7 @@ export default class App {
   yamlToJsonViewHTML() {
     const t = tools.find(x => x.id === 'yaml-to-json')
     return `
-      <div id="view-yaml-to-json" class="tool-view" role="main">
+      <div id="view-yaml-to-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -581,7 +584,7 @@ export default class App {
   jsonToXmlViewHTML() {
     const t = tools.find(x => x.id === 'json-to-xml')
     return `
-      <div id="view-json-to-xml" class="tool-view" role="main">
+      <div id="view-json-to-xml" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -621,7 +624,7 @@ export default class App {
   xmlToJsonViewHTML() {
     const t = tools.find(x => x.id === 'xml-to-json')
     return `
-      <div id="view-xml-to-json" class="tool-view" role="main">
+      <div id="view-xml-to-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -661,7 +664,7 @@ export default class App {
   jsonMergeViewHTML() {
     const t = tools.find(x => x.id === 'json-merge')
     return `
-      <div id="view-json-merge" class="tool-view" role="main">
+      <div id="view-json-merge" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -715,7 +718,7 @@ export default class App {
   jsonDiffViewHTML() {
     const t = tools.find(x => x.id === 'json-diff')
     return `
-      <div id="view-json-diff" class="tool-view" role="main">
+      <div id="view-json-diff" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -768,7 +771,7 @@ export default class App {
   jsonSchemaViewHTML() {
     const t = tools.find(x => x.id === 'json-schema')
     return `
-      <div id="view-json-schema" class="tool-view" role="main">
+      <div id="view-json-schema" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -813,7 +816,7 @@ export default class App {
   flattenJsonViewHTML() {
     const t = tools.find(x => x.id === 'flatten-json')
     return `
-      <div id="view-flatten-json" class="tool-view" role="main">
+      <div id="view-flatten-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -861,7 +864,7 @@ export default class App {
   unflattenJsonViewHTML() {
     const t = tools.find(x => x.id === 'unflatten-json')
     return `
-      <div id="view-unflatten-json" class="tool-view" role="main">
+      <div id="view-unflatten-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -909,7 +912,7 @@ export default class App {
   jsonQueryViewHTML() {
     const t = tools.find(x => x.id === 'json-query')
     return `
-      <div id="view-json-query" class="tool-view" role="main">
+      <div id="view-json-query" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -952,7 +955,7 @@ export default class App {
   escapeJsonViewHTML() {
     const t = tools.find(x => x.id === 'escape-json')
     return `
-      <div id="view-escape-json" class="tool-view" role="main">
+      <div id="view-escape-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -993,7 +996,7 @@ export default class App {
   repairJsonViewHTML() {
     const t = tools.find(x => x.id === 'repair-json')
     return `
-      <div id="view-repair-json" class="tool-view" role="main">
+      <div id="view-repair-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1033,7 +1036,7 @@ export default class App {
   jsonToTypeScriptViewHTML() {
     const t = tools.find(x => x.id === 'json-to-ts')
     return `
-      <div id="view-json-to-ts" class="tool-view" role="main">
+      <div id="view-json-to-ts" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1074,7 +1077,7 @@ export default class App {
   jsonToMarkdownTableViewHTML() {
     const t = tools.find(x => x.id === 'json-to-table')
     return `
-      <div id="view-json-to-table" class="tool-view" role="main">
+      <div id="view-json-to-table" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1114,7 +1117,7 @@ export default class App {
   base64JsonViewHTML() {
     const t = tools.find(x => x.id === 'base64-json')
     return `
-      <div id="view-base64-json" class="tool-view" role="main">
+      <div id="view-base64-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1155,7 +1158,7 @@ export default class App {
   removeNullsViewHTML() {
     const t = tools.find(x => x.id === 'remove-nulls')
     return `
-      <div id="view-remove-nulls" class="tool-view" role="main">
+      <div id="view-remove-nulls" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1198,7 +1201,7 @@ export default class App {
   pickOmitKeysViewHTML() {
     const t = tools.find(x => x.id === 'pick-omit')
     return `
-      <div id="view-pick-omit" class="tool-view" role="main">
+      <div id="view-pick-omit" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1242,7 +1245,7 @@ export default class App {
   mockJsonViewHTML() {
     const t = tools.find(x => x.id === 'mock-json')
     return `
-      <div id="view-mock-json" class="tool-view" role="main">
+      <div id="view-mock-json" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1253,7 +1256,7 @@ export default class App {
                 <button class="btn btn-secondary btn-sm" data-mode="schema" aria-pressed="false">JSON Schema</button>
               </div>
               <div class="pane-actions">
-                <button class="btn btn-ghost btn-sm" id="mg-clear">Reset</button>
+                <button class="btn btn-ghost btn-sm" id="mg-reset">Reset</button>
               </div>
             </div>
             <div class="editor-pane-body mg-fields-pane" id="mg-fields-pane">
@@ -1310,7 +1313,7 @@ export default class App {
   jwtDecodeViewHTML() {
     const t = tools.find(x => x.id === 'jwt-decode')
     return `
-      <div id="view-jwt-decode" class="tool-view" role="main">
+      <div id="view-jwt-decode" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1345,7 +1348,7 @@ export default class App {
   jsonViewerViewHTML() {
     const t = tools.find(x => x.id === 'json-viewer')
     return `
-      <div id="view-json-viewer" class="tool-view" role="main">
+      <div id="view-json-viewer" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1396,7 +1399,7 @@ export default class App {
   jsonToSqlViewHTML() {
     const t = tools.find(x => x.id === 'json-to-sql')
     return `
-      <div id="view-json-to-sql" class="tool-view" role="main">
+      <div id="view-json-to-sql" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1444,7 +1447,7 @@ export default class App {
   schemaGenViewHTML() {
     const t = tools.find(x => x.id === 'schema-gen')
     return `
-      <div id="view-schema-gen" class="tool-view" role="main">
+      <div id="view-schema-gen" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1487,7 +1490,7 @@ export default class App {
     const t = tools.find(x => x.id === 'jwt-encode')
     const algs = ['HS256', 'HS384', 'HS512', 'RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256', 'ES384', 'EdDSA']
     return `
-      <div id="view-jwt-encode" class="tool-view" role="main">
+      <div id="view-jwt-encode" class="tool-view">
         ${this.toolHeaderHTML(t)}
         <div class="editor-layout">
           <div class="editor-pane">
@@ -1550,7 +1553,7 @@ export default class App {
             <span style="color:${tool.accent}">${tool.icon}</span>
           </div>
           <div>
-            <div class="tool-title">${tool.name}</div>
+            <h1 class="tool-title" tabindex="-1">${tool.name}</h1>
             <div class="tool-subtitle">${tool.desc}</div>
           </div>
         </div>
@@ -1590,11 +1593,11 @@ export default class App {
       if (navEl) {
         e.preventDefault()
         const section = navEl.dataset.section
-        this.showHome()
+        this.showHome({ toCard: navEl.classList.contains('back-btn') })
         if (section) {
           setTimeout(() => {
             const el = document.getElementById(`section-${section}`)
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            if (el) el.scrollIntoView({ block: 'start' })
           }, 50)
         }
       }
@@ -1615,8 +1618,11 @@ export default class App {
     window.addEventListener('popstate', (e) => {
       if (e.state && e.state.tool) {
         this._activateTool(e.state.tool)
+        this._focusTitle()
       } else {
+        const from = this.currentView
         this._activateHome()
+        this._focusCard(from)
       }
     })
   }
@@ -1624,14 +1630,28 @@ export default class App {
   showTool(toolId) {
     this._activateTool(toolId)
     history.pushState({ tool: toolId }, '', `#${toolId}`)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0 })
+    this._focusTitle()
   }
 
-  showHome() {
+  /** With `toCard`, return to the card of the tool that was open, not the top. */
+  showHome({ toCard = false } = {}) {
+    const from = this.currentView
     this.search.clear()
     this._activateHome()
     history.pushState({}, '', location.pathname + location.search)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (toCard) this._focusCard(from)
+    else window.scrollTo({ top: 0 })
+  }
+
+  // The focused element is hidden when the view changes, so focus has to move
+  // too. Screen readers then announce the new view.
+  _focusTitle() {
+    document.querySelector('.tool-view.active .tool-title')?.focus({ preventScroll: true })
+  }
+
+  _focusCard(toolId) {
+    document.querySelector(`.tool-card[data-tool="${toolId}"]`)?.focus()
   }
 
   _activateTool(toolId) {
@@ -1647,6 +1667,7 @@ export default class App {
     if (view) {
       view.classList.add('active')
       this.currentView = toolId
+      document.title = `${tools.find(t => t.id === toolId).name} — JSON Kit`
     }
 
     // Update nav active state
@@ -1661,6 +1682,7 @@ export default class App {
     // Hide all tool views
     document.querySelectorAll('.tool-view').forEach(v => v.classList.remove('active'))
     this.currentView = 'home'
+    document.title = this.homeTitle
   }
 
   // Restore view from hash on page load

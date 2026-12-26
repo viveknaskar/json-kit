@@ -153,7 +153,7 @@
   background: transparent;
   padding: 0.875rem 1rem;
   resize: none;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.65;
   min-height: 400px;
   width: 100%;
@@ -169,7 +169,7 @@
   flex: 1;
   padding: 0.875rem 1rem;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.65;
   color: var(--text-primary);
   overflow: auto;
@@ -257,7 +257,7 @@
 .diff-output {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.65;
   overflow: auto;
   padding: 0.875rem 1rem;
@@ -337,7 +337,7 @@
 .validation-result {
   padding: 0.875rem 1rem;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.65;
   overflow: auto;
   min-height: 120px;
@@ -391,7 +391,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0.4rem 0.75rem;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-primary);
   font-family: var(--font-mono);
 }
@@ -502,7 +502,7 @@ select.inline-input { padding-right: 1.75rem; }
   overflow-y: auto;
   padding: 0;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 0.8125rem;
   display: block;
   white-space: normal;
 }
@@ -545,7 +545,7 @@ select.inline-input { padding-right: 1.75rem; }
 .jwt-pre {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--text);
   white-space: pre-wrap;
@@ -581,7 +581,7 @@ select.inline-input { padding-right: 1.75rem; }
 
 .jwt-sig {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-muted);
   word-break: break-all;
   background: var(--bg-secondary);
@@ -695,7 +695,7 @@ details[open] > summary.jv-row::before { content: '▾'; }
   width: 100%;
   min-height: 90px;
   resize: vertical;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* Beats the display set by panes, bars and output areas */
@@ -739,7 +739,7 @@ details[open] > summary.jv-row::before { content: '▾'; }
 .js-table-grid {
   border-collapse: collapse;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .js-table-grid th,
 .js-table-grid td {
@@ -790,4 +790,22 @@ details[open] > summary.jv-row::before { content: '▾'; }
     border-bottom: 1px solid var(--border);
   }
   .mg-field .btn { grid-column: 3; grid-row: 1; }
+}
+
+/* ---- Touch ---- */
+@media (pointer: coarse) {
+  .btn,
+  .btn-sm,
+  .tab-btn,
+  .back-btn,
+  .toast-action,
+  .inline-input,
+  .inline-check,
+  .query-input,
+  .footer-link,
+  .theme-toggle { min-height: 44px; }
+  .indent-opts .btn-sm,
+  .theme-toggle { min-width: 44px; }
+  .inline-check input[type="checkbox"] { width: 20px; height: 20px; }
+  .jv-row { padding-block: 0.4rem; }
 }

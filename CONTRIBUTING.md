@@ -70,6 +70,8 @@ json-kit/
 3. Add a `yourToolViewHTML()` method in `App.js` and call it inside `toolViewsHTML()`
 4. Import and call `init()` in `src/main.js`
 
+Give a Clear button an id ending in `-clear` and it gets Undo automatically.
+
 Every exported pure function must have unit tests in `tests/unit/utils.test.js`.
 
 ---

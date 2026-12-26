@@ -68,14 +68,14 @@
 }
 
 .card-name {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text);
   margin-bottom: 6px;
 }
 
 .card-desc {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   line-height: 1.5;
 }
@@ -151,6 +151,8 @@
 }
 
 .btn-sm {
+  min-width: 28px;
+  min-height: 28px;
   padding: 0.3rem 0.625rem;
   font-size: 0.8rem;
 }
@@ -199,7 +201,7 @@ textarea.code-area {
   width: 100%;
   resize: vertical;
   padding: 0.875rem 1rem;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
   min-height: 240px;
   tab-size: 2;
@@ -228,22 +230,26 @@ textarea.code-area::placeholder {
   gap: 0.625rem;
   padding: 12px 24px;
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   max-width: 320px;
   box-shadow: var(--shadow-lg);
   animation: toastIn 0.25s ease;
   pointer-events: auto;
   border: 1px solid;
-  opacity: 0;
-  transition: opacity 0.3s, transform 0.3s;
-  transform: translateY(16px);
 }
 
-.toast.show {
-  opacity: 1;
-  transform: translateY(0);
+.toast-action {
+  margin: -0.25rem -0.75rem -0.25rem 0.5rem;
+  padding: 0.25rem 0.75rem;
+  min-height: 28px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent);
+  font-size: inherit;
+  font-weight: 600;
 }
+.toast-action:hover { background: var(--accent-glow); }
 
 .toast.toast-success {
   background: var(--green);
@@ -264,6 +270,8 @@ textarea.code-area::placeholder {
   color: var(--accent);
   border-color: var(--accent-glow);
 }
+
+.toast.toast-undo { color: var(--text); }
 
 .toast.toast-warning {
   background: var(--bg-card);
@@ -343,7 +351,7 @@ textarea.code-area::placeholder {
   background: none;
   border: 1px solid transparent;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1;
   padding: 7px 10px;
   border-radius: 8px;

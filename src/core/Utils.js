@@ -96,8 +96,58 @@ export function showToast(msg, type = 'info', duration = 3000) {
 }
 
 function dismiss(toast) {
+  toast.classList.remove('toast-undo')
   toast.classList.add('leaving')
   toast.addEventListener('animationend', () => toast.remove(), { once: true })
+}
+
+const UNDO_TIME = 10000
+
+/**
+ * Offer to undo what just happened, by button or with Ctrl/Cmd+Z. The offer
+ * ends after a while, or once the person edits something, as undoing would
+ * then replace newer work.
+ * @param {string} msg
+ * @param {() => void} undo
+ */
+export function showUndo(msg, undo) {
+  document.querySelector('.toast-undo')?.dispatchEvent(new Event('expire'))
+
+  const toast = document.createElement('div')
+  toast.className = 'toast toast-info toast-undo'
+  toast.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" class="toast-action">Undo</button>`
+  document.getElementById('toast-container').appendChild(toast)
+
+  let timer
+  const wait  = () => { clearTimeout(timer); timer = setTimeout(end, UNDO_TIME) }
+  const pause = () => clearTimeout(timer)
+  const onKey = (e) => {
+    if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    accept()
+  }
+
+  function end() {
+    clearTimeout(timer)
+    document.removeEventListener('keydown', onKey)
+    document.removeEventListener('input', end)
+    dismiss(toast)
+  }
+  function accept() {
+    end()
+    undo()
+  }
+
+  toast.querySelector('button').addEventListener('click', accept)
+  toast.addEventListener('expire', end)
+  // Don't take the button away while someone is on it
+  toast.addEventListener('mouseenter', pause)
+  toast.addEventListener('mouseleave', wait)
+  toast.addEventListener('focusin', pause)
+  toast.addEventListener('focusout', wait)
+  document.addEventListener('keydown', onKey)
+  document.addEventListener('input', end)
+  wait()
 }
 
 /**

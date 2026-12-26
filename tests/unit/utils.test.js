@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { repairJson } from '../../src/tools/RepairJson.js'
-import { countStats, formatBytes, escapeHtml, safeParseJson, prettyJson, locateJsonError } from '../../src/core/Utils.js'
+import { countStats, formatBytes, escapeHtml, safeParseJson, prettyJson, locateJsonError, showUndo } from '../../src/core/Utils.js'
 import { sortKeys } from '../../src/tools/SortKeys.js'
 import { flattenJson } from '../../src/tools/FlattenJson.js'
 import { unflattenJson } from '../../src/tools/UnflattenJson.js'
@@ -27,6 +27,7 @@ import { generateSchema } from '../../src/tools/JsonSchemaGenerator.js'
 import { jsonToSql } from '../../src/tools/JsonToSql.js'
 import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
 import { parseDocument, jsonStats, findTable, flattenRow, toJsonLines } from '../../src/tools/JsonStudio.js'
+import { initUndoClear } from '../../src/core/UndoClear.js'
 import { matchTools } from '../../src/core/ToolSearch.js'
 import { tools } from '../../src/core/App.js'
 
@@ -2932,5 +2933,76 @@ describe('rowsToTypeScript', () => {
 
   it('uses a type alias for rows that are not objects', () => {
     expect(rowsToTypeScript(['a', 1])).toContain('export type Row = string | number\n')
+  })
+})
+
+/* ===========================
+   Undo
+   =========================== */
+describe('undo', () => {
+  const undoButton = () => document.querySelector('.toast-undo .toast-action')
+  const pressUndo = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true }))
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    document.body.innerHTML = `
+      <div id="root"><div class="tool-view">
+        <textarea id="a"></textarea><input type="text" id="b"><button id="x-clear"></button>
+      </div></div>
+      <div id="toast-container"></div>`
+  })
+  afterEach(() => {
+    vi.runAllTimers()
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('runs once, by button or keyboard', () => {
+    const undo = vi.fn()
+    showUndo('Cleared', undo)
+    undoButton().click()
+    pressUndo()
+    expect(undo).toHaveBeenCalledTimes(1)
+    showUndo('Cleared', undo)
+    pressUndo()
+    expect(undo).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['time runs out', () => vi.advanceTimersByTime(10000)],
+    ['the person types', () => document.dispatchEvent(new Event('input'))],
+  ])('ends when %s', (_, act) => {
+    const undo = vi.fn()
+    showUndo('Cleared', undo)
+    act()
+    pressUndo()
+    expect(undo).not.toHaveBeenCalled()
+    expect(undoButton()).toBeNull()
+  })
+
+  it('replaces an earlier offer', () => {
+    const [first, second] = [vi.fn(), vi.fn()]
+    showUndo('One', first)
+    showUndo('Two', second)
+    pressUndo()
+    expect(first).not.toHaveBeenCalled()
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+
+  it('restores only the fields a Clear button emptied', () => {
+    const [a, b, clear] = ['a', 'b', 'x-clear'].map(id => document.getElementById(id))
+    initUndoClear(document.getElementById('root'))
+    clear.addEventListener('click', () => { a.value = '' })
+
+    clear.click()
+    expect(undoButton()).toBeNull()   // nothing to bring back
+
+    a.value = '{"x":1}'
+    b.value = 'kept'
+    clear.click()
+    b.value = 'changed'
+    undoButton().click()
+    expect(a.value).toBe('{"x":1}')
+    expect(b.value).toBe('changed')
   })
 })
