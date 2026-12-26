@@ -2,7 +2,7 @@
    SortKeys.js — Sort all JSON object keys alphabetically
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
 
 export function init() {
   const input  = document.getElementById('sort-input')
@@ -13,8 +13,7 @@ export function init() {
   if (!input) return
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('sort-btn').addEventListener('click', runSort)
@@ -59,7 +58,7 @@ export function init() {
       output.dataset.raw = result
 
       const keyCount = countObjectKeys(sorted)
-      setStatus(`✓ Sorted ${keyCount} keys recursively`, 'success')
+      setStatus(`✓ Sorted ${plural(keyCount, 'key')} recursively`, 'success')
     } catch (e) {
       output.textContent = ''
       output.className = 'output-area empty'

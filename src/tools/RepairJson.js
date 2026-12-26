@@ -2,7 +2,7 @@
    RepairJson.js — Auto-fix common JSON issues
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
 
 export function init() {
   const input  = document.getElementById('repair-input')
@@ -13,8 +13,7 @@ export function init() {
   if (!input) return
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('repair-btn').addEventListener('click', runRepair)

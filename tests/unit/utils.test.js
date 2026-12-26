@@ -28,6 +28,7 @@ import { jsonToSql } from '../../src/tools/JsonToSql.js'
 import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
 import { parseDocument, jsonStats, findTable, flattenRow, toJsonLines } from '../../src/tools/JsonStudio.js'
 import { initUndoClear } from '../../src/core/UndoClear.js'
+import { plural, statsHTML } from '../../src/core/Utils.js'
 import { icon } from '../../src/core/Icons.js'
 import { SAMPLE } from '../../src/core/HeroDemo.js'
 import { matchTools } from '../../src/core/ToolSearch.js'
@@ -938,14 +939,14 @@ describe('parseScalar', () => {
   })
 
   it('parses double-quoted strings', () => {
-    expect(parseScalar('"hello world"')).toBe('hello world')
-    expect(parseScalar('"line1\\nline2"')).toBe('line1\nline2')
-    expect(parseScalar('"tab\\there"')).toBe('tab\there')
+    expect(parseYaml('"hello world"')).toBe('hello world')
+    expect(parseYaml('"line1\\nline2"')).toBe('line1\nline2')
+    expect(parseYaml('"tab\\there"')).toBe('tab\there')
   })
 
   it('parses single-quoted strings', () => {
-    expect(parseScalar("'foo bar'")).toBe('foo bar')
-    expect(parseScalar("'it''s'")).toBe("it's")
+    expect(parseYaml("'foo bar'")).toBe('foo bar')
+    expect(parseYaml("'it''s'")).toBe("it's")
   })
 
   it('returns plain strings as-is', () => {
@@ -954,12 +955,12 @@ describe('parseScalar', () => {
   })
 
   it('parses inline JSON arrays', () => {
-    const result = parseScalar('[1,2,3]')
+    const result = parseYaml('[1,2,3]')
     expect(result).toEqual([1, 2, 3])
   })
 
   it('parses inline JSON objects', () => {
-    const result = parseScalar('{"a":1}')
+    const result = parseYaml('{"a":1}')
     expect(result).toEqual({ a: 1 })
   })
 })
@@ -3057,5 +3058,73 @@ describe('home page', () => {
     const { data } = parseDocument(SAMPLE)
     expect(findTable(data).rows).toHaveLength(6)
     expect(parseYaml(jsonToYaml(data))).toEqual(data)
+  })
+})
+
+/* ===========================
+   parseYaml — config file syntax
+   =========================== */
+describe('parseYaml — config file syntax', () => {
+  it.each([
+    ['a list level with its key', 'users:\n- id: 1\n  name: Ada\n- id: 2\nlast: x', { users: [{ id: 1, name: 'Ada' }, { id: 2 }], last: 'x' }],
+    ['lists inside lists', '- - 1\n  - 2\n- - 3', [[1, 2], [3]]],
+    ['inline lists and objects', 'a: [1, two, "x, y"]\nb: {c: 1, d: }', { a: [1, 'two', 'x, y'], b: { c: 1, d: null } }],
+    ['inline values over several lines', 'a: [\n  1, # one\n  2,\n]\nb: 3', { a: [1, 2], b: 3 }],
+    ['a pair inside an inline list', '[a: 1, b]', [{ a: 1 }, 'b']],
+    ['block text', 'a: |\n  one\n    two\n\n  three\nb: 1', { a: 'one\n  two\n\nthree\n', b: 1 }],
+    ['folded text', 'a: >\n  one\n  two\n\n  three\nb: 1', { a: 'one two\nthree\n', b: 1 }],
+    ['trimmed and kept line breaks', 'a: |-\n  x\n\nb: |+\n  y\n\nc: 1', { a: 'x', b: 'y\n\n', c: 1 }],
+    ['block text with a set indentation', 'a: |2\n    x\n  y\n', { a: '  x\ny\n' }],
+    ['a # inside text and block text', 'a: x#y # note\nb: |\n  # kept\n', { a: 'x#y', b: '# kept\n' }],
+    ['plain and quoted text over several lines', 'a: one\n  two\n\n  three\nb: "x\n  y\\\n  z"', { a: 'one two\nthree', b: 'x yz' }],
+    ['escapes', 'a: "\\u00e9\\x41\\U0001F600\\\\n"', { a: 'éA😀\\n' }],
+    ['quoted keys', "'k: 1': a\n\"b\\tc\": d", { 'k: 1': 'a', 'b\tc': 'd' }],
+    ['anchors, aliases and merges', 'base: &b\n  x: 1\n  y: 2\nc:\n  <<: *b\n  y: 3', { base: { x: 1, y: 2 }, c: { y: 3, x: 1 } }],
+    ['type tags', 'a: !!str 12\nb: !!int "3"', { a: '12', b: 3 }],
+    ['a header and Windows line endings', '%YAML 1.2\r\n---\r\na: 1\r\n...\r\n', { a: 1 }],
+    ['numbers', 'a: 1e3\nb: +2\nc: .5', { a: 1000, b: 2, c: 0.5 }],
+    ['nothing but a comment', '# hi', null],
+  ])('reads %s', (_, yaml, value) => {
+    expect(parseYaml(yaml)).toEqual(value)
+  })
+
+  it('keeps a key named __proto__', () => {
+    expect(Object.keys(parseYaml('__proto__: 1'))).toEqual(['__proto__'])
+  })
+
+  it.each([
+    ['a: 1\na: 2', /^Line 2: the key "a" appears twice/],
+    ['a: 1\n  b: 2', /^Line 2: this line's indentation/],
+    ['a:\n   b: 1\n  c: 2', /^Line 3: this line's indentation/],
+    ['a:\n\tb: 1', /^Line 2: use spaces, not tabs/],
+    ['a: b: c', /^Line 1: .*quotes/],
+    ['x: 1\na: [1, 2', /^Line 2: this \[ is never closed/],
+    ['a: "x', /^Line 1: this " is never closed/],
+    ['a: "C:\\dir"', /^Line 1: \\d isn't an escape/],
+    ['a: 1\n- b', /^Line 2: expected "key: value"/],
+    ['a: *nope', /^Line 1: nothing above is named/],
+    ['a: !Ref b', /^Line 1: the tag !Ref/],
+    ['a: @x', /^Line 1: text starting with @/],
+    ['a: 1\n---\nb: 2', /^Line 2: a second document/],
+    ['? a\n: b', /^Line 1: keys written with/],
+  ])('refuses %j and names the line', (yaml, message) => {
+    expect(() => parseYaml(yaml)).toThrow(message)
+  })
+})
+
+/* ===========================
+   plural and statsHTML
+   =========================== */
+describe('counts', () => {
+  it('matches the noun to the number', () => {
+    expect(plural(1, 'line')).toBe('1 line')
+    expect(plural(0, 'line')).toBe('0 lines')
+    expect(plural(2, 'property', 'properties')).toBe('2 properties')
+  })
+
+  it('counts characters and lines', () => {
+    expect(statsHTML('')).toBe('<span>0 chars</span>')
+    expect(statsHTML('a')).toBe('<span>1 char</span><span>1 line</span><span>1 B</span>')
+    expect(statsHTML('a\nb')).toContain('2 lines')
   })
 })

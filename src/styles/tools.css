@@ -189,6 +189,13 @@
   flex-wrap: wrap;
 }
 
+/* Between two inputs and their shared result */
+.action-bar-alone {
+  margin-top: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 .stats-bar {
   margin-left: auto;
   font-size: 0.72rem;

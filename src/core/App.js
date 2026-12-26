@@ -415,7 +415,7 @@ export default class App {
               <textarea id="sort-input" aria-label="Input JSON" class="code-area" placeholder='Paste JSON with unsorted keys…' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
-              <button class="btn btn-primary" id="sort-btn">Sort Keys</button>
+              <button class="btn btn-primary" id="sort-btn">Sort keys</button>
               <div class="stats-bar" id="sort-input-stats"><span>0 chars</span></div>
             </div>
           </div>
@@ -706,19 +706,22 @@ export default class App {
           </div>
         </div>
 
+        <div class="action-bar action-bar-alone">
+          <button class="btn btn-primary" id="merge-btn">Merge</button>
+          <select id="merge-strategy" aria-label="Merge strategy" class="btn btn-ghost btn-sm" style="cursor:pointer;">
+            <option value="deep">Deep merge</option>
+            <option value="shallow">Shallow merge</option>
+          </select>
+          <select id="merge-arrays" aria-label="Array handling" class="btn btn-ghost btn-sm" style="cursor:pointer;">
+            <option value="replace">Arrays: replace</option>
+            <option value="concat">Arrays: concat</option>
+          </select>
+        </div>
+
         <div class="editor-pane" style="margin-top:1rem;min-height:260px;">
           <div class="editor-pane-header">
             <span class="pane-label">Merged Output</span>
             <div class="pane-actions">
-              <select id="merge-strategy" aria-label="Merge strategy" class="btn btn-ghost btn-sm" style="cursor:pointer;">
-                <option value="deep">Deep merge</option>
-                <option value="shallow">Shallow merge</option>
-              </select>
-              <select id="merge-arrays" aria-label="Array handling" class="btn btn-ghost btn-sm" style="cursor:pointer;">
-                <option value="replace">Arrays: replace</option>
-                <option value="concat">Arrays: concat</option>
-              </select>
-              <button class="btn btn-primary btn-sm" id="merge-btn">Merge</button>
               <button class="btn btn-secondary btn-sm" id="merge-copy">Copy</button>
               <button class="btn btn-secondary btn-sm" id="merge-download">Download</button>
             </div>
@@ -760,11 +763,14 @@ export default class App {
           </div>
         </div>
 
+        <div class="action-bar action-bar-alone">
+          <button class="btn btn-primary" id="diff-btn">Compare</button>
+        </div>
+
         <div class="editor-pane" style="margin-top:1rem;min-height:260px;">
           <div class="editor-pane-header">
             <span class="pane-label">Diff Result</span>
             <div class="pane-actions">
-              <button class="btn btn-primary btn-sm" id="diff-btn">Compare</button>
               <button class="btn btn-secondary btn-sm" id="diff-copy">Copy</button>
             </div>
           </div>
@@ -813,12 +819,13 @@ export default class App {
           </div>
         </div>
 
+        <div class="action-bar action-bar-alone">
+          <button class="btn btn-primary" id="schema-btn">Validate</button>
+        </div>
+
         <div class="editor-pane" style="margin-top:1rem;">
           <div class="editor-pane-header">
             <span class="pane-label">Validation Result</span>
-            <div class="pane-actions">
-              <button class="btn btn-primary btn-sm" id="schema-btn">Validate</button>
-            </div>
           </div>
           <div id="schema-output" role="status" class="validation-result">
             <div class="empty-state" style="padding:1.5rem;">
@@ -941,7 +948,7 @@ export default class App {
             </div>
             <div class="query-input-row">
               <input type="text" id="query-path" aria-label="JSONPath query" class="query-input" placeholder='e.g.  users[0].name  or  $..users[?(@.id > 1)].name' spellcheck="false" autocomplete="off" />
-              <button class="btn btn-primary btn-sm" id="query-btn">Run Query</button>
+              <button class="btn btn-primary btn-sm" id="query-btn">Run query</button>
             </div>
             <div class="editor-pane-body">
               <textarea id="query-input" aria-label="Input JSON" class="code-area" placeholder='{"users":[{"name":"Alice","id":1},{"name":"Bob","id":2}]}' spellcheck="false" autocomplete="off" style="min-height:320px;"></textarea>
@@ -1068,7 +1075,7 @@ export default class App {
               <textarea id="j2ts-input" aria-label="Input JSON" class="code-area" placeholder='{"id":1,"name":"Alice","roles":["admin"]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
-              <button class="btn btn-primary" id="j2ts-btn">Generate Types</button>
+              <button class="btn btn-primary" id="j2ts-btn">Generate types</button>
               <div class="stats-bar" id="j2ts-input-stats"><span>0 chars</span></div>
             </div>
           </div>
@@ -1108,7 +1115,7 @@ export default class App {
               <textarea id="j2md-input" aria-label="Input JSON array" class="code-area" placeholder='[{"name":"Alice","age":30},{"name":"Bob","age":25}]' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
-              <button class="btn btn-primary" id="j2md-btn">Convert to Table</button>
+              <button class="btn btn-primary" id="j2md-btn">Convert to table</button>
               <div class="stats-bar" id="j2md-input-stats"><span>0 chars</span></div>
             </div>
           </div>
@@ -1379,7 +1386,7 @@ export default class App {
               <textarea id="jv-input" aria-label="Input JSON" class="code-area" placeholder='{"users":[{"name":"Alice","id":1},{"name":"Bob","id":2}]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
-              <button class="btn btn-primary" id="jv-btn">View Tree</button>
+              <button class="btn btn-primary" id="jv-btn">View tree</button>
               <div class="stats-bar" id="jv-input-stats"><span>0 chars</span></div>
             </div>
           </div>
@@ -1478,7 +1485,7 @@ export default class App {
               <textarea id="sg-input" aria-label="Sample JSON" class="code-area" placeholder='{"id":1,"email":"alice@example.com","tags":["admin"]}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
-              <button class="btn btn-primary" id="sg-btn">Generate Schema</button>
+              <button class="btn btn-primary" id="sg-btn">Generate schema</button>
               <label class="inline-check"><input type="checkbox" id="sg-required" checked /> Required keys</label>
               <label class="inline-check"><input type="checkbox" id="sg-formats" checked /> Detect formats</label>
               <div class="stats-bar" id="sg-input-stats"><span>0 chars</span></div>
@@ -1528,7 +1535,7 @@ export default class App {
               <textarea id="je-key" class="code-area" spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
-              <button class="btn btn-primary" id="je-btn">Sign Token</button>
+              <button class="btn btn-primary" id="je-btn">Sign token</button>
               <select id="je-alg" class="inline-input" aria-label="Algorithm">
                 ${algs.map(a => `<option>${a}</option>`).join('')}
               </select>

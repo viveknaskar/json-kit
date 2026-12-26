@@ -2,7 +2,7 @@
    CsvToJson.js — Convert CSV to JSON array
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
 
 export function init() {
   const input  = document.getElementById('c2j-input')
@@ -13,8 +13,7 @@ export function init() {
   if (!input) return
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('c2j-btn').addEventListener('click', runConvert)
@@ -55,7 +54,7 @@ export function init() {
       output.textContent = json
       output.className = 'output-area'
       output.dataset.raw = json
-      setStatus(`✓ Converted ${result.length} rows`, 'success')
+      setStatus(`✓ Converted ${plural(result.length, 'row')}`, 'success')
     } catch (e) {
       output.textContent = ''
       output.className = 'output-area empty'

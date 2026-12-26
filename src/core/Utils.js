@@ -177,6 +177,26 @@ export function countStats(text) {
 }
 
 /**
+ * A count with its noun, such as "1 line" or "1,200 lines".
+ * @param {number} count
+ * @param {string} noun
+ * @param {string} [many]
+ */
+export function plural(count, noun, many = noun + 's') {
+  return `${count.toLocaleString()} ${count === 1 ? noun : many}`
+}
+
+/**
+ * The counter shown under an editor.
+ * @param {string} text
+ */
+export function statsHTML(text) {
+  const { chars, lines, size } = countStats(text)
+  if (!chars) return '<span>0 chars</span>'
+  return `<span>${plural(chars, 'char')}</span><span>${plural(lines, 'line')}</span><span>${size}</span>`
+}
+
+/**
  * Safely escape HTML for insertion into innerHTML.
  * @param {string} str
  * @returns {string}

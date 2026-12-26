@@ -2,7 +2,7 @@
    FlattenJson.js — Flatten nested JSON to dot-notation
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
 
 export function init() {
   const input  = document.getElementById('flatten-input')
@@ -14,8 +14,7 @@ export function init() {
   if (!input) return
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('flatten-btn').addEventListener('click', runFlatten)
@@ -61,7 +60,7 @@ export function init() {
       output.dataset.raw = result
 
       const keyCount = Object.keys(flat).length
-      setStatus(`✓ Flattened to ${keyCount} keys`, 'success')
+      setStatus(`✓ Flattened to ${plural(keyCount, 'key')}`, 'success')
     } catch (e) {
       output.textContent = ''
       output.className = 'output-area empty'

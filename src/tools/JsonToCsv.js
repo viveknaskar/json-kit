@@ -2,7 +2,7 @@
    JsonToCsv.js — Convert JSON array to CSV
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
 
 export function init() {
   const input  = document.getElementById('j2c-input')
@@ -13,8 +13,7 @@ export function init() {
   if (!input) return
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('j2c-btn').addEventListener('click', runConvert)
@@ -68,7 +67,7 @@ export function init() {
       output.dataset.raw = csv
 
       const rows = csv.split('\n').length - 1
-      setStatus(`✓ Converted ${parsed.length} records · ${rows} data rows`, 'success')
+      setStatus(`✓ Converted ${plural(parsed.length, 'record')} · ${plural(rows, 'data row')}`, 'success')
     } catch (e) {
       output.textContent = ''
       output.className = 'output-area empty'

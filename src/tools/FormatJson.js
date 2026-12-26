@@ -2,7 +2,7 @@
    FormatJson.js — Prettify and validate JSON
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats, locateJsonError, goToPosition, escapeHtml } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML, locateJsonError, goToPosition, escapeHtml, plural } from '../core/Utils.js'
 
 export function init() {
   const input    = document.getElementById('format-input')
@@ -28,8 +28,7 @@ export function init() {
 
   // Stats update
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   // Format button
@@ -81,7 +80,7 @@ export function init() {
       // Success status
       const before = new TextEncoder().encode(raw).length
       const after  = new TextEncoder().encode(pretty).length
-      setStatus(`✓ Valid JSON · ${countJsonNodes(parsed)} nodes · ${formatDelta(before, after)}`, 'success')
+      setStatus(`✓ Valid JSON · ${plural(countJsonNodes(parsed), 'node')} · ${formatDelta(before, after)}`, 'success')
     } catch (e) {
       output.dataset.raw = ''
       output.dataset.hasContent = ''
@@ -89,21 +88,21 @@ export function init() {
       // Count from the start of the input, including any space trimmed off above
       const error = locateJsonError(input.value.trimEnd())
       const message = error?.message ?? e.message
-      let errorHtml = `<span style="color:var(--error);font-weight:600;">✕ Invalid JSON</span>\n\n`
-      errorHtml += `<span style="color:var(--warning);">Error: ${escapeHtml(message)}</span>`
+      // The message itself is in the status line below
+      let errorHtml = 'Fix the input to see it formatted here.'
 
       if (error) {
         const line = input.value.split('\n')[error.line - 1].trim()
         const shown = line.length > 300 ? line.slice(0, 300) + '…' : line
-        errorHtml += `\n<span style="color:var(--text-muted);">→ Line ${error.line}, column ${error.col}</span>`
-        errorHtml += `\n\n<span style="color:var(--text-muted);">Line ${error.line}:</span> <span style="color:var(--error);">${escapeHtml(shown)}</span>`
+        errorHtml = `<span style="color:var(--text-muted);">Line ${error.line}, column ${error.col}</span>`
+        errorHtml += `\n<span style="color:var(--error);">${escapeHtml(shown)}</span>`
         errorHtml += `\n\n<button type="button" class="btn btn-secondary btn-sm">Go to error</button>`
       }
 
       output.innerHTML = errorHtml
       output.querySelector('button')?.addEventListener('click', () => goToPosition(input, error.pos))
       output.className = 'output-area'
-      setStatus(`✕ ${message}`, 'error')
+      setStatus(`✕ Invalid JSON: ${message}`, 'error')
     }
   }
 

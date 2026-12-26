@@ -2,7 +2,7 @@
    JsonStudio.js — One workspace to format, explore and convert JSON
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats, formatBytes, locateJsonError, goToPosition, showPreview } from '../core/Utils.js'
+import { copyToClipboard, downloadText, countStats, formatBytes, locateJsonError, goToPosition, showPreview, plural } from '../core/Utils.js'
 import { createTree, isContainer } from '../core/JsonTree.js'
 import { initTabs } from '../core/Tabs.js'
 import { formatPath } from './JsonViewer.js'
@@ -123,7 +123,7 @@ export function init() {
       error = parsed.error
       goto.hidden = error.pos === undefined
       const s = countStats(raw)
-      stats.innerHTML = `<span>${s.lines.toLocaleString()} lines</span><span>${s.size}</span>`
+      stats.innerHTML = `<span>${plural(s.lines, 'line')}</span><span>${s.size}</span>`
       setStatus(error.line ? `✕ Line ${error.line}, column ${error.col}: ${error.message}` : `✕ ${error.message}`, 'error')
       showView()
       return

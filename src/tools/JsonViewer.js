@@ -2,7 +2,7 @@
    JsonViewer.js — Explore JSON as a collapsible tree
    ============================================ */
 
-import { copyToClipboard, countStats } from '../core/Utils.js'
+import { copyToClipboard, statsHTML } from '../core/Utils.js'
 import { createTree, isContainer } from '../core/JsonTree.js'
 
 const MAX_MATCHES = 1000
@@ -27,8 +27,7 @@ export function init() {
   let matchIdx = -1
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('jv-btn').addEventListener('click', run)

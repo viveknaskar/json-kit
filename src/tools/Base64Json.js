@@ -2,7 +2,7 @@
    Base64Json.js — Base64 encode / decode JSON (or any text)
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
 
 export function init() {
   const input  = document.getElementById('b64-input')
@@ -13,8 +13,7 @@ export function init() {
   if (!input) return
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('b64-encode-btn').addEventListener('click', runEncode)
@@ -50,7 +49,7 @@ export function init() {
     output.textContent = result
     output.className = 'output-area'
     output.dataset.raw = result
-    setStatus(`✓ Encoded · ${raw.length.toLocaleString()} chars → ${result.length.toLocaleString()} chars`, 'success')
+    setStatus(`✓ Encoded · ${plural(raw.length, 'char')} → ${plural(result.length, 'char')}`, 'success')
   }
 
   function runDecode() {
@@ -61,7 +60,7 @@ export function init() {
       output.textContent = result
       output.className = 'output-area'
       output.dataset.raw = result
-      setStatus(`✓ Decoded · ${result.length.toLocaleString()} chars`, 'success')
+      setStatus(`✓ Decoded · ${plural(result.length, 'char')}`, 'success')
     } catch (e) {
       output.textContent = ''
       output.className = 'output-area empty'

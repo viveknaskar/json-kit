@@ -93,7 +93,7 @@ No data is ever sent over the network. There is no backend, no database, and no 
 | **JSON to CSV** | Convert a JSON array to CSV. Headers are sorted; nested values are serialised.    |
 | **CSV to JSON** | Parse CSV (including quoted fields and CRLF) into a typed JSON array.             |
 | **JSON to YAML** | Hand-rolled YAML serialiser, no external library required.                        |
-| **YAML to JSON** | Hand-rolled YAML parser, handles sequences, mappings, and all scalar types.       |
+| **YAML to JSON** | Reads config-style YAML, including block text, inline lists, anchors and merges. Errors name the line.  |
 | **JSON to XML** | Convert JSON to structured XML wrapped in `<root>`. Arrays repeat the parent tag. |
 | **XML to JSON** | Parse XML back to JSON. Repeated siblings become arrays; text is type-coerced.    |
 | **JSON to TypeScript** | Generate TypeScript interface definitions from any JSON object.                   |

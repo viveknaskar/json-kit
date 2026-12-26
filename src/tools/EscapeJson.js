@@ -2,7 +2,7 @@
    EscapeJson.js — Escape / Unescape JSON strings
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats } from '../core/Utils.js'
+import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
 
 export function init() {
   const input  = document.getElementById('escape-input')
@@ -13,8 +13,7 @@ export function init() {
   if (!input) return
 
   input.addEventListener('input', () => {
-    const s = countStats(input.value)
-    stats.innerHTML = `<span>${s.chars.toLocaleString()} chars</span><span>${s.lines} lines</span><span>${s.size}</span>`
+    stats.innerHTML = statsHTML(input.value)
   })
 
   document.getElementById('escape-btn').addEventListener('click', runEscape)
@@ -54,7 +53,7 @@ export function init() {
     output.className = 'output-area'
     output.dataset.raw = result
     const chars = raw.length
-    setStatus(`✓ Escaped · ${chars.toLocaleString()} chars → ${result.length.toLocaleString()} chars`, 'success')
+    setStatus(`✓ Escaped · ${plural(chars, 'char')} → ${plural(result.length, 'char')}`, 'success')
   }
 
   function runUnescape() {
@@ -68,7 +67,7 @@ export function init() {
       output.textContent = result
       output.className = 'output-area'
       output.dataset.raw = result
-      setStatus(`✓ Unescaped · ${result.length.toLocaleString()} chars`, 'success')
+      setStatus(`✓ Unescaped · ${plural(result.length, 'char')}`, 'success')
     } catch (e) {
       output.textContent = ''
       output.className = 'output-area empty'
