@@ -29,6 +29,7 @@ json-kit/
 │   │   └── tools.css         # Two-column editor layout, diff highlighting
 │   ├── core/
 │   │   ├── App.js            # App shell HTML, routing, navigation
+│   │   ├── JsonTree.js       # Collapsible tree shared by JSON Viewer and JSON Studio
 │   │   └── Utils.js          # Shared utilities (clipboard, download, toast, stats)
 │   ├── tools/                # One file per tool, each exports init()
 │   └── main.js               # Entry point — imports and initializes all tools
@@ -83,7 +84,7 @@ npm test
 npm run test:watch
 ```
 
-Tests use [Vitest](https://vitest.dev/) with happy-dom. Every exported pure function has unit tests — all 316 tests must pass before submitting a PR.
+Tests use [Vitest](https://vitest.dev/) with happy-dom. Every exported pure function has unit tests — all tests must pass before submitting a PR.
 
 ---
 

@@ -13,6 +13,7 @@ import App from './core/App.js'
 import { initTheme } from './core/Theme.js'
 
 // Tool modules
+import { init as initJsonStudio    } from './tools/JsonStudio.js'
 import { init as initFormatJson    } from './tools/FormatJson.js'
 import { init as initMinifyJson    } from './tools/MinifyJson.js'
 import { init as initSortKeys      } from './tools/SortKeys.js'
@@ -48,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme()
 
   // Initialize all tools (wire up event listeners)
+  initJsonStudio()
   initFormatJson()
   initMinifyJson()
   initSortKeys()

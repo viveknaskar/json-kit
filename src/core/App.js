@@ -13,6 +13,7 @@ export const tools = [
   { id: 'repair-json',    name: 'Repair JSON',         desc: 'Fix trailing commas, single quotes, unquoted keys and comments', icon: '⚙', accent: '#f43f5e', category: 'essentials', keywords: 'fix broken invalid' },
   { id: 'escape-json',    name: 'Escape / Unescape',   desc: 'Escape a string for use inside JSON, or unescape it back',        icon: '⇔', accent: '#0ea5e9', category: 'essentials', keywords: 'stringify quotes' },
   { id: 'json-viewer',    name: 'JSON Viewer',         desc: 'Explore JSON as a searchable, collapsible tree',           icon: '⊢', accent: '#22c55e', category: 'essentials', keywords: 'explorer browse' },
+  { id: 'json-studio',    name: 'JSON Studio',         desc: 'Format, explore and convert JSON in one workspace',       icon: '◫', accent: '#ff6b4a', category: 'essentials', keywords: 'all in one lines jsonl ndjson geojson open file editor' },
   // Convert
   { id: 'json-to-csv',    name: 'JSON to CSV',         desc: 'Convert JSON arrays to CSV spreadsheet format',           icon: '⇢', accent: '#10b981', category: 'convert', keywords: 'excel export' },
   { id: 'csv-to-json',    name: 'CSV to JSON',         desc: 'Convert CSV data to a JSON array',                        icon: '⇠', accent: '#f59e0b', category: 'convert', keywords: 'excel import' },
@@ -34,7 +35,7 @@ export const tools = [
   { id: 'base64-json',    name: 'Base64 Encode/Decode',desc: 'Encode text or JSON to Base64, or decode it back',        icon: '64', accent: '#d97706', category: 'transform' },
   { id: 'remove-nulls',   name: 'Remove Nulls',        desc: 'Strip null values, empty strings, and empty collections', icon: '∅', accent: '#dc2626', category: 'transform', keywords: 'clean empty' },
   { id: 'pick-omit',      name: 'Pick / Omit Keys',    desc: 'Extract or remove specific key paths from a JSON object', icon: '⋯', accent: '#0d9488', category: 'transform', keywords: 'select filter exclude' },
-  { id: 'mock-json',      name: 'Mock Generator',      desc: 'Generate realistic fake JSON data from a JSON Schema',    icon: '⚄', accent: '#7c3aed', category: 'transform', keywords: 'fake test sample' },
+  { id: 'mock-json',      name: 'Mock Generator',      desc: 'Generate realistic fake data as JSON, CSV, SQL or TypeScript', icon: '⚄', accent: '#7c3aed', category: 'transform', keywords: 'fake test sample dummy seed schema' },
   { id: 'jwt-decode',     name: 'JWT Decoder',         desc: 'Decode and inspect JWT headers, payloads, claims, and expiry', icon: '⊡', accent: '#0284c7', category: 'transform', keywords: 'token' },
   { id: 'jwt-encode',     name: 'JWT Generator',       desc: 'Sign JWTs with HMAC, RSA, ECDSA or EdDSA keys',           icon: '⊠', accent: '#0369a1', category: 'transform', keywords: 'token encoder create hs256 rs256 es256' },
 ]
@@ -193,6 +194,7 @@ export default class App {
 
   toolViewsHTML() {
     return `
+      ${this.jsonStudioViewHTML()}
       ${this.formatJsonViewHTML()}
       ${this.minifyJsonViewHTML()}
       ${this.sortKeysViewHTML()}
@@ -225,6 +227,69 @@ export default class App {
   }
 
   // ---- Individual Tool Views ----
+
+  jsonStudioViewHTML() {
+    const t = tools.find(x => x.id === 'json-studio')
+    return `
+      <div id="view-json-studio" class="tool-view" role="main">
+        ${this.toolHeaderHTML(t)}
+        <div class="editor-layout">
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Input JSON or JSON Lines</span>
+              <div class="pane-actions">
+                <button class="btn btn-secondary btn-sm" id="js-open">Open file</button>
+                <input type="file" id="js-file" accept=".json,.jsonl,.ndjson,.geojson,application/json" aria-label="JSON file" hidden />
+                <button class="btn btn-ghost btn-sm" id="js-clear">Clear</button>
+              </div>
+            </div>
+            <div class="editor-pane-body">
+              <textarea id="js-input" aria-label="Input JSON or JSON Lines" class="code-area" placeholder='Paste JSON, or drop a file here…' spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <div class="action-bar">
+              <select id="js-indent" class="inline-input" aria-label="Indentation">
+                <option value="2">2 spaces</option>
+                <option value="4">4 spaces</option>
+                <option value="tab">Tabs</option>
+                <option value="0">Minified</option>
+              </select>
+              <label class="inline-check"><input type="checkbox" id="js-sort" /> Sort keys</label>
+              <div class="stats-bar" id="js-input-stats"><span>0 chars</span></div>
+            </div>
+          </div>
+
+          <div class="editor-pane">
+            <div class="editor-pane-header">
+              <span class="pane-label">Result</span>
+              <div class="pane-actions">
+                <button class="btn btn-secondary btn-sm" id="js-copy">Copy</button>
+                <button class="btn btn-secondary btn-sm" id="js-download">Download</button>
+              </div>
+            </div>
+            <div class="tabs pane-tabs" role="tablist" aria-label="View as">
+              <button type="button" class="tab-btn active" role="tab" data-view="json" aria-selected="true" aria-controls="js-panel">JSON</button>
+              <button type="button" class="tab-btn" role="tab" data-view="tree" aria-selected="false" aria-controls="js-panel" tabindex="-1">Tree</button>
+              <button type="button" class="tab-btn" role="tab" data-view="table" aria-selected="false" aria-controls="js-panel" tabindex="-1">Table</button>
+              <button type="button" class="tab-btn" role="tab" data-view="schema" aria-selected="false" aria-controls="js-panel" tabindex="-1">Schema</button>
+              <button type="button" class="tab-btn" role="tab" data-view="yaml" aria-selected="false" aria-controls="js-panel" tabindex="-1">YAML</button>
+              <button type="button" class="tab-btn" role="tab" data-view="csv" aria-selected="false" aria-controls="js-panel" tabindex="-1">CSV</button>
+              <button type="button" class="tab-btn" role="tab" data-view="jsonl" aria-selected="false" aria-controls="js-panel" tabindex="-1">JSON Lines</button>
+            </div>
+            <div class="editor-pane-body" id="js-panel" role="tabpanel" aria-label="Result">
+              <div id="js-output" class="output-area empty">Results will appear here…</div>
+              <div id="js-tree" class="output-area" hidden></div>
+              <div id="js-table" class="js-table" hidden></div>
+            </div>
+            <div class="action-bar" hidden><span class="jv-path" id="js-path"></span></div>
+            <div class="status-bar">
+              <div class="status-message" role="status" id="js-status"></div>
+              <button class="btn btn-secondary btn-sm" id="js-goto" hidden>Go to error</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `
+  }
 
   formatJsonViewHTML() {
     const t = tools.find(x => x.id === 'format-json')
@@ -1182,20 +1247,27 @@ export default class App {
         <div class="editor-layout">
           <div class="editor-pane">
             <div class="editor-pane-header">
-              <span class="pane-label">JSON Schema</span>
+              <span class="pane-label" id="mg-mode-label">Describe the data with</span>
+              <div class="indent-opts" id="mg-mode" role="group" aria-labelledby="mg-mode-label">
+                <button class="btn btn-secondary btn-sm active" data-mode="fields" aria-pressed="true">Fields</button>
+                <button class="btn btn-secondary btn-sm" data-mode="schema" aria-pressed="false">JSON Schema</button>
+              </div>
               <div class="pane-actions">
-                <button class="btn btn-ghost btn-sm" id="mg-clear">Clear</button>
+                <button class="btn btn-ghost btn-sm" id="mg-clear">Reset</button>
               </div>
             </div>
-            <div class="editor-pane-body">
+            <div class="editor-pane-body mg-fields-pane" id="mg-fields-pane">
+              <div id="mg-fields"></div>
+              <button class="btn btn-secondary btn-sm" id="mg-add">Add field</button>
+            </div>
+            <div class="editor-pane-body" id="mg-schema-pane" hidden>
               <textarea id="mg-schema" aria-label="JSON Schema" class="code-area" placeholder='{"type":"object","required":["id","name","email"],"properties":{"id":{"type":"integer"},"name":{"type":"string"},"email":{"type":"string","format":"email"},"active":{"type":"boolean"}}}' spellcheck="false" autocomplete="off"></textarea>
             </div>
             <div class="action-bar">
               <button class="btn btn-primary" id="mg-btn">Generate</button>
-              <button class="btn btn-secondary" id="mg-regen">Regenerate</button>
-              <label style="margin-left:auto;display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--text-muted);">
-                Count
-                <input id="mg-count" type="number" min="1" max="50" value="3" class="inline-input" style="width:4rem;" />
+              <label class="inline-check" style="margin-left:auto;">
+                Records
+                <input id="mg-count" type="number" min="1" max="50000" value="10" class="inline-input" style="width:5.5rem;" />
               </label>
             </div>
           </div>
@@ -1207,6 +1279,23 @@ export default class App {
                 <button class="btn btn-secondary btn-sm" id="mg-copy">Copy</button>
                 <button class="btn btn-secondary btn-sm" id="mg-download">Download</button>
               </div>
+            </div>
+            <div class="action-bar mg-format-bar">
+              <select id="mg-format" class="inline-input" aria-label="Output format">
+                <option value="json">JSON</option>
+                <option value="csv">CSV</option>
+                <option value="sql">SQL</option>
+                <option value="ts">TypeScript</option>
+              </select>
+              <span class="mg-sql-opts" id="mg-sql-opts" hidden>
+                <input id="mg-table" class="inline-input" type="text" placeholder="Table (my_table)" aria-label="Table name" maxlength="128" />
+                <select id="mg-dialect" class="inline-input" aria-label="SQL dialect">
+                  <option value="postgres">PostgreSQL</option>
+                  <option value="mysql">MySQL</option>
+                  <option value="sqlite">SQLite</option>
+                  <option value="sqlserver">SQL Server</option>
+                </select>
+              </span>
             </div>
             <div class="editor-pane-body">
               <div id="mg-output" class="output-area empty">Mock data will appear here…</div>

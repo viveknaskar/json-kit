@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { repairJson } from '../../src/tools/RepairJson.js'
-import { countStats, formatBytes, escapeHtml, safeParseJson, prettyJson, extractErrorPosition } from '../../src/core/Utils.js'
+import { countStats, formatBytes, escapeHtml, safeParseJson, prettyJson, locateJsonError } from '../../src/core/Utils.js'
 import { sortKeys } from '../../src/tools/SortKeys.js'
 import { flattenJson } from '../../src/tools/FlattenJson.js'
 import { unflattenJson } from '../../src/tools/UnflattenJson.js'
@@ -20,12 +20,13 @@ import { jsonToMarkdownTable } from '../../src/tools/JsonToMarkdownTable.js'
 import { encodeBase64, decodeBase64 } from '../../src/tools/Base64Json.js'
 import { removeNulls } from '../../src/tools/RemoveNulls.js'
 import { pickKeys, omitKeys } from '../../src/tools/PickOmitKeys.js'
-import { generateValue } from '../../src/tools/MockJson.js'
+import { generateValue, generateRows, fieldsToSchema, rowsToTypeScript, FIELD_TYPES } from '../../src/tools/MockJson.js'
 import { decodeJwt } from '../../src/tools/JwtDecode.js'
 import { signJwt } from '../../src/tools/JwtEncode.js'
 import { generateSchema } from '../../src/tools/JsonSchemaGenerator.js'
 import { jsonToSql } from '../../src/tools/JsonToSql.js'
 import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
+import { parseDocument, jsonStats, findTable, flattenRow, toJsonLines } from '../../src/tools/JsonStudio.js'
 import { matchTools } from '../../src/core/ToolSearch.js'
 import { tools } from '../../src/core/App.js'
 
@@ -200,25 +201,47 @@ describe('prettyJson', () => {
 })
 
 /* ===========================
-   extractErrorPosition
+   locateJsonError
    =========================== */
-describe('extractErrorPosition', () => {
-  it('extracts character position (Chrome format)', () => {
-    const result = extractErrorPosition('Unexpected token at position 42')
-    expect(result.pos).toBe(42)
+describe('locateJsonError', () => {
+  it.each([
+    ['trailing comma in an object', '{\n  "a": 1,\n}', 3, 1],
+    ['trailing comma in an array', '[1, 2, ]', 1, 8],
+    ['missing comma', '{"a": 1 "b": 2}', 1, 9],
+    ['unquoted key', '{a: 1}', 1, 2],
+    ['single quotes', "['a']", 1, 2],
+    ['missing colon', '{"a" 1}', 1, 6],
+    ['unclosed array', '[1', 1, 3],
+    ['wrong bracket', '[1}', 1, 3],
+    ['unclosed string', '"abc', 1, 1],
+    ['newline inside a string', '["ab\ncd"]', 1, 5],
+    ['bad escape', '"a\\x"', 1, 3],
+    ['leading zero', '[01]', 1, 3],
+    ['text after the document', '{} x', 1, 4],
+    ['empty input', '', 1, 1],
+  ])('finds %s', (_, text, line, col) => {
+    expect(() => JSON.parse(text)).toThrow()
+    expect(locateJsonError(text)).toMatchObject({ line, col })
   })
 
-  it('extracts line and column (Firefox format)', () => {
-    const result = extractErrorPosition('JSON parse error at line 5 column 12')
-    expect(result.line).toBe(5)
-    expect(result.col).toBe(12)
+  it.each(['{}', '[]', ' [1, -0.5e+3, "a\\u00e9\\n", true, null, {"a": {"b": [[]]}}] ', '"x"', '0'])(
+    'finds nothing wrong with %s', (text) => {
+      expect(() => JSON.parse(text)).not.toThrow()
+      expect(locateJsonError(text)).toBeNull()
+    })
+
+  it('agrees with JSON.parse on every one-character deletion', () => {
+    const text = '{"a":[1,-2.5e3,"x\\n\\u0041"],"b":{"c":null,"d":true},"e":[]}'
+    for (let i = 0; i < text.length; i++) {
+      const broken = text.slice(0, i) + text.slice(i + 1)
+      let valid = true
+      try { JSON.parse(broken) } catch { valid = false }
+      expect(locateJsonError(broken) === null, broken).toBe(valid)
+    }
   })
 
-  it('returns null for unknown format', () => {
-    const result = extractErrorPosition('something went wrong')
-    expect(result.pos).toBeNull()
-    expect(result.line).toBeNull()
-    expect(result.col).toBeNull()
+  it('copes with very deep nesting', () => {
+    expect(locateJsonError('['.repeat(100000))).toMatchObject({ pos: 100000 })
   })
 })
 
@@ -2754,5 +2777,160 @@ describe('matchTools', () => {
 
   it('returns nothing when no tool fits', () => {
     expect(ids('zzz')).toEqual([])
+  })
+})
+
+/* ===========================
+   JSON Studio
+   =========================== */
+describe('parseDocument', () => {
+  it('parses a normal document', () => {
+    expect(parseDocument('{\n"a": 1\n}')).toEqual({ data: { a: 1 }, lines: false })
+  })
+
+  it('parses JSON Lines, with blank lines and CRLF', () => {
+    expect(parseDocument('{"a":1}\r\n\r\n{"a":2}\r\n')).toEqual({ data: [{ a: 1 }, { a: 2 }], lines: true })
+  })
+
+  it('ignores a byte order mark', () => {
+    expect(parseDocument('\uFEFF{"a":1}').data).toEqual({ a: 1 })
+  })
+
+  it('reports the line of a JSON Lines error', () => {
+    const raw = '{"a":1}\n{"a":}\n{"a":3}'
+    const { error } = parseDocument(raw)
+    expect(error).toMatchObject({ line: 2, col: 6 })
+    expect(raw[error.pos]).toBe('}')
+  })
+
+  it('reports the position of an error in a normal document', () => {
+    expect(parseDocument('{\n  "a": 1,\n}').error).toMatchObject({ line: 3, col: 1 })
+  })
+})
+
+describe('jsonStats', () => {
+  it('counts keys, objects, arrays and depth', () => {
+    expect(jsonStats({ a: [1, { b: 2 }], c: null })).toEqual({ depth: 3, keys: 3, objects: 2, arrays: 1 })
+  })
+
+  it('gives a primitive depth 0', () => {
+    expect(jsonStats('x')).toEqual({ depth: 0, keys: 0, objects: 0, arrays: 0 })
+  })
+})
+
+describe('findTable', () => {
+  it('uses a top-level array', () => {
+    expect(findTable([{ a: 1 }])).toEqual({ path: [], rows: [{ a: 1 }] })
+  })
+
+  it('prefers the array closest to the top', () => {
+    const data = { x: { deep: [{ no: 1 }] }, tags: ['a'], users: [{ id: 1 }] }
+    expect(findTable(data)).toEqual({ path: ['users'], rows: [{ id: 1 }] })
+  })
+
+  it('returns null without an array of objects', () => {
+    expect(findTable({ a: [1, 2], b: [], c: [{ d: 1 }, 2] })).toBeNull()
+  })
+})
+
+describe('flattenRow', () => {
+  it('flattens objects at any depth and keeps arrays as JSON', () => {
+    expect({ ...flattenRow({ a: { b: { c: 1 } }, d: [1, 2], e: {}, f: null }) })
+      .toEqual({ 'a.b.c': 1, d: '[1,2]', e: '{}', f: null })
+  })
+
+  it('keeps a __proto__ key as data', () => {
+    const flat = flattenRow(JSON.parse('{"__proto__": 1}'))
+    expect(Object.keys(flat)).toEqual(['__proto__'])
+  })
+})
+
+describe('toJsonLines', () => {
+  it('writes one item per line and can be read back', () => {
+    const data = [{ a: 'x\ny' }, 2]
+    expect(toJsonLines(data)).toBe('{"a":"x\\ny"}\n2')
+    expect(parseDocument(toJsonLines(data)).data).toEqual(data)
+  })
+
+  it('writes a single line for an object', () => {
+    expect(toJsonLines({ a: 1 })).toBe('{"a":1}')
+  })
+})
+
+/* ===========================
+   Mock Generator: fields, rows and TypeScript
+   =========================== */
+describe('generateValue — limits and nulls', () => {
+  it('lets limits in the schema beat a guess from the name', () => {
+    for (let i = 0; i < 50; i++) {
+      const age = generateValue({ type: 'integer', minimum: 1, maximum: 5 }, 'age')
+      expect(age).toBeGreaterThanOrEqual(1)
+      expect(age).toBeLessThanOrEqual(5)
+    }
+  })
+
+  it('never goes below a minimum larger than the default maximum', () => {
+    for (let i = 0; i < 50; i++) {
+      expect(generateValue({ type: 'integer', minimum: 5000 })).toBeGreaterThanOrEqual(5000)
+      expect(generateValue({ type: 'number', minimum: 5000 })).toBeGreaterThanOrEqual(5000)
+    }
+  })
+
+  it('follows x-nullRate', () => {
+    expect(generateValue({ type: 'string', 'x-nullRate': 1 })).toBeNull()
+    expect(generateValue({ type: 'string', 'x-nullRate': 0 })).not.toBeNull()
+  })
+})
+
+describe('fieldsToSchema and generateRows', () => {
+  it('generates rows that validate against the schema, for every field type', () => {
+    const fields = Object.keys(FIELD_TYPES).map(type => ({ name: `f_${type}`, type, options: 'a, b', nullRate: 0.3 }))
+    const schema = fieldsToSchema(fields)
+    for (const row of generateRows(schema, 100)) expect(validate(row, schema)).toEqual([])
+  })
+
+  it('counts row numbers from 1', () => {
+    const schema = fieldsToSchema([{ name: 'id', type: 'row' }])
+    expect(generateRows(schema, 3)).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }])
+  })
+
+  it('fills in the open end of a range', () => {
+    const { properties } = fieldsToSchema([
+      { name: 'a', type: 'integer', min: '500' },
+      { name: 'b', type: 'integer', max: '-5' },
+    ])
+    expect(properties.a).toMatchObject({ minimum: 500, maximum: 500 })
+    expect(properties.b).toMatchObject({ minimum: -5, maximum: -5 })
+  })
+
+  it.each([
+    ['no fields', [], /at least one/],
+    ['an empty name', [{ name: ' ', type: 'uuid' }], /needs a name/],
+    ['a repeated name', [{ name: 'a', type: 'uuid' }, { name: 'a', type: 'city' }], /Two fields/],
+    ['a reversed range', [{ name: 'a', type: 'price', min: '9', max: '1' }], /above its maximum/],
+    ['a range without whole numbers', [{ name: 'a', type: 'integer', min: '1.2', max: '1.8' }], /no whole number/],
+    ['a choice without options', [{ name: 'a', type: 'enum', options: ' , ' }], /needs some choices/],
+  ])('rejects %s', (_, fields, message) => {
+    expect(() => fieldsToSchema(fields)).toThrow(message)
+  })
+})
+
+describe('rowsToTypeScript', () => {
+  it('covers nulls, missing keys, nesting and mixed arrays', () => {
+    const ts = rowsToTypeScript([{ id: 1, tags: ['a', 2], 'x-y': { z: true } }, { id: null, tags: [] }])
+    expect(ts).toContain([
+      'export interface Row {',
+      '  id: number | null;',
+      '  tags: (string | number)[];',
+      '  "x-y"?: {',
+      '    z: boolean;',
+      '  };',
+      '}',
+    ].join('\n'))
+    expect(ts).toContain('export const data: Row[] = [')
+  })
+
+  it('uses a type alias for rows that are not objects', () => {
+    expect(rowsToTypeScript(['a', 1])).toContain('export type Row = string | number\n')
   })
 })

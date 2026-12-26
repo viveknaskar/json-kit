@@ -164,19 +164,120 @@ export function prettyJson(data, indent = 2) {
 }
 
 /**
- * Extract line/column from a JSON parse error message.
- * @param {string} errorMsg
- * @returns {{ line: number|null, col: number|null }}
+ * Find the first syntax error in a JSON text. Browsers word their parse errors
+ * differently and often leave out the position, so this scans the text itself.
+ * @param {string} text
+ * @returns {{ pos: number, line: number, col: number, message: string }|null} null if no error was found
  */
-export function extractErrorPosition(errorMsg) {
-  // Chrome: "Unexpected token ... at position N"
-  const posMatch = errorMsg.match(/position (\d+)/i)
-  // Firefox/Safari: "... at line N column N"
-  const lineMatch = errorMsg.match(/line (\d+)/i)
-  const colMatch  = errorMsg.match(/column (\d+)/i)
-  return {
-    pos:  posMatch  ? parseInt(posMatch[1])  : null,
-    line: lineMatch ? parseInt(lineMatch[1]) : null,
-    col:  colMatch  ? parseInt(colMatch[1])  : null,
+export function locateJsonError(text) {
+  const NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y
+  const stack = []   // closing brackets still to come
+  let i = 0
+
+  const fail = (message, pos = i) => {
+    const before = text.slice(0, pos)
+    return {
+      pos,
+      line: before.split('\n').length,
+      col:  pos - before.lastIndexOf('\n'),
+      message,
+    }
   }
+  const skipSpace = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++ }
+  const found = () => (i < text.length ? `found ${JSON.stringify(String.fromCodePoint(text.codePointAt(i)))}` : 'reached the end')
+
+  // Moves past a string, or returns an error
+  function string() {
+    const start = i++
+    while (i < text.length) {
+      const c = text[i]
+      if (c === '"') { i++; return null }
+      if (c < ' ') return fail(c === '\n' || c === '\r' ? 'String is missing its closing quote' : 'Control characters must be escaped inside a string')
+      if (c === '\\') {
+        const isEscape = /["\\/bfnrt]/.test(text[i + 1] ?? '') || /^u[0-9a-fA-F]{4}$/.test(text.slice(i + 1, i + 6))
+        if (!isEscape) return fail('Invalid escape sequence')
+        i++
+      }
+      i++
+    }
+    return fail('String is missing its closing quote', start)
+  }
+
+  // Moves past a key and its colon, or returns an error
+  function key() {
+    skipSpace()
+    if (text[i] !== '"') return fail(`Expected a key in double quotes but ${found()}`)
+    const error = string()
+    if (error) return error
+    skipSpace()
+    if (text[i] !== ':') return fail(`Expected ":" after the key but ${found()}`)
+    i++
+    return null
+  }
+
+  while (true) {
+    // A value
+    skipSpace()
+    const c = text[i]
+    if (c === '{' || c === '[') {
+      const close = c === '{' ? '}' : ']'
+      i++
+      skipSpace()
+      if (text[i] !== close) {
+        stack.push(close)
+        const error = c === '{' ? key() : null
+        if (error) return error
+        continue
+      }
+      i++
+    } else if (c === '"') {
+      const error = string()
+      if (error) return error
+    } else {
+      const word = ['true', 'false', 'null'].find(w => text.startsWith(w, i))
+      NUMBER.lastIndex = i
+      const length = word?.length ?? NUMBER.exec(text)?.[0].length
+      if (!length) return fail(`Expected a value but ${found()}`)
+      i += length
+    }
+
+    // Whatever may follow a value
+    skipSpace()
+    while (stack.length && text[i] === stack.at(-1)) { stack.pop(); i++; skipSpace() }
+    if (!stack.length) return i < text.length ? fail(`Expected the end of the document but ${found()}`) : null
+    if (text[i] !== ',') return fail(`Expected "," or "${stack.at(-1)}" but ${found()}`)
+    i++
+    const error = stack.at(-1) === '}' ? key() : null
+    if (error) return error
+  }
+}
+
+/**
+ * Focus a textarea with the character at a position selected and in view.
+ * @param {HTMLTextAreaElement} textarea
+ * @param {number} pos
+ */
+export function goToPosition(textarea, pos) {
+  const lineHeight = parseFloat(getComputedStyle(textarea).lineHeight) || 20
+  const line = textarea.value.slice(0, pos).split('\n').length
+  textarea.focus()
+  textarea.setSelectionRange(pos, Math.min(pos + 1, textarea.value.length))
+  textarea.scrollTop = Math.max(0, line * lineHeight - textarea.clientHeight / 2)
+}
+
+const PREVIEW_CHARS = 200_000
+
+/**
+ * Show text in an output area, cut short when it is too long to lay out quickly.
+ * @param {HTMLElement} output
+ * @param {string} text
+ * @returns {boolean} whether the text was cut short
+ */
+export function showPreview(output, text) {
+  const cut = text.length > PREVIEW_CHARS
+  output.className = 'output-area'
+  output.textContent = cut
+    ? `${text.slice(0, PREVIEW_CHARS)}\n\n… Preview cut short. Copy and Download include everything.`
+    : text
+  return cut
 }

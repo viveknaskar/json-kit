@@ -2,7 +2,7 @@
    FormatJson.js — Prettify and validate JSON
    ============================================ */
 
-import { copyToClipboard, downloadText, countStats, extractErrorPosition, escapeHtml } from '../core/Utils.js'
+import { copyToClipboard, downloadText, countStats, locateJsonError, goToPosition, escapeHtml } from '../core/Utils.js'
 
 export function init() {
   const input    = document.getElementById('format-input')
@@ -86,35 +86,24 @@ export function init() {
       output.dataset.raw = ''
       output.dataset.hasContent = ''
 
-      // Build helpful error output
-      const pos = extractErrorPosition(e.message)
+      // Count from the start of the input, including any space trimmed off above
+      const error = locateJsonError(input.value.trimEnd())
+      const message = error?.message ?? e.message
       let errorHtml = `<span style="color:var(--error);font-weight:600;">✕ Invalid JSON</span>\n\n`
-      errorHtml += `<span style="color:var(--warning);">Error: ${escapeHtml(e.message)}</span>`
+      errorHtml += `<span style="color:var(--warning);">Error: ${escapeHtml(message)}</span>`
 
-      if (pos.line) {
-        errorHtml += `\n<span style="color:var(--text-muted);">→ Line ${pos.line}${pos.col ? `, column ${pos.col}` : ''}</span>`
-        // Show the offending line
-        const lines = raw.split('\n')
-        const lineIdx = pos.line - 1
-        if (lines[lineIdx] !== undefined) {
-          errorHtml += `\n\n<span style="color:var(--text-muted);">Line ${pos.line}:</span> <span style="color:var(--error);">${escapeHtml(lines[lineIdx].trim())}</span>`
-        }
-      } else if (pos.pos !== null) {
-        // Derive line from character position
-        const before = raw.slice(0, pos.pos)
-        const lineNum = before.split('\n').length
-        const lineStart = before.lastIndexOf('\n') + 1
-        const colNum  = pos.pos - lineStart + 1
-        errorHtml += `\n<span style="color:var(--text-muted);">→ Line ${lineNum}, column ${colNum}</span>`
-        const lines = raw.split('\n')
-        if (lines[lineNum - 1] !== undefined) {
-          errorHtml += `\n\n<span style="color:var(--text-muted);">Line ${lineNum}:</span> <span style="color:var(--error);">${escapeHtml(lines[lineNum - 1].trim())}</span>`
-        }
+      if (error) {
+        const line = input.value.split('\n')[error.line - 1].trim()
+        const shown = line.length > 300 ? line.slice(0, 300) + '…' : line
+        errorHtml += `\n<span style="color:var(--text-muted);">→ Line ${error.line}, column ${error.col}</span>`
+        errorHtml += `\n\n<span style="color:var(--text-muted);">Line ${error.line}:</span> <span style="color:var(--error);">${escapeHtml(shown)}</span>`
+        errorHtml += `\n\n<button type="button" class="btn btn-secondary btn-sm">Go to error</button>`
       }
 
       output.innerHTML = errorHtml
+      output.querySelector('button')?.addEventListener('click', () => goToPosition(input, error.pos))
       output.className = 'output-area'
-      setStatus(`✕ Parse error — ${e.message.split(' at')[0]}`, 'error')
+      setStatus(`✕ ${message}`, 'error')
     }
   }
 

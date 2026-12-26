@@ -7,6 +7,7 @@ const OUT  = 'public/screenshots'
 
 const tools = [
   { hash: null,             file: 'home'        },
+  { hash: 'json-studio',   file: 'json-studio' },
   { hash: 'format-json',   file: 'format'      },
   { hash: 'minify-json',   file: 'minify'      },
   { hash: 'sort-keys',     file: 'sort-keys'   },

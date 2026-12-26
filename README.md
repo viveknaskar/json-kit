@@ -20,9 +20,9 @@ Free, open-source JSON tools that run entirely in your browser. No sign-up, no s
 |:---:|:---:|:---:|
 | ![Format](public/screenshots/format.png) | ![Minify](public/screenshots/minify.png) | ![Sort Keys](public/screenshots/sort-keys.png) |
 
-| Repair JSON | Escape / Unescape |
-|:---:|:---:|
-| ![Repair](public/screenshots/repair.png) | ![Escape](public/screenshots/escape.png) |
+| Repair JSON | Escape / Unescape | JSON Studio |
+|:---:|:---:|:---:|
+| ![Repair](public/screenshots/repair.png) | ![Escape](public/screenshots/escape.png) | ![JSON Studio](public/screenshots/json-studio.png) |
 
 ### Convert
 
@@ -52,7 +52,7 @@ Free, open-source JSON tools that run entirely in your browser. No sign-up, no s
 - **No data uploads:** JSON is parsed and transformed entirely in your browser tab
 - **Works offline:** once loaded, every tool works without an internet connection
 - **No sign-up, no limits, no watermarks**
-- **28 tools** covering formatting, conversion, diffing, querying, and more
+- **29 tools** covering formatting, conversion, diffing, querying, and more
 - **Tool search:** press `/` anywhere to find a tool by name, format, or action
 - **Dark / light mode** toggle with OS preference detection and sound feedback
 
@@ -78,7 +78,8 @@ No data is ever sent over the network. There is no backend, no database, and no 
 
 | Tool | Description |
 |------|-------------|
-| **Format & Validate** | Prettify JSON and detect parse errors with line and column info. |
+| **JSON Studio** | One workspace for JSON and JSON Lines: open or drop a file, then switch between formatted JSON, tree, table, schema, YAML and CSV. |
+| **Format & Validate** | Prettify JSON and detect parse errors with line and column info, with a button that jumps to the error. |
 | **Minify JSON** | Compress JSON by stripping all whitespace. Shows size reduction. |
 | **Sort Keys** | Sort all object keys alphabetically, recursively through nested structures. |
 | **Repair JSON** | Fix trailing commas, single quotes, unquoted keys, and inline comments. |
@@ -113,7 +114,7 @@ No data is ever sent over the network. There is no backend, no database, and no 
 | **Base64 Encode/Decode** | Encode text or JSON to Base64, or decode it back. |
 | **Remove Nulls** | Strip null values, empty strings, and empty collections from JSON. |
 | **Pick / Omit Keys** | Extract or remove specific dot-notation key paths from a JSON object. |
-| **Mock Generator** | Generate realistic fake JSON data from a JSON Schema. Supports formats, enums, nested objects, and semantic field-name hints. |
+| **Mock Generator** | Generate up to 50,000 realistic fake records from a list of fields or a JSON Schema. Exports JSON, CSV, SQL or TypeScript. |
 | **JWT Decoder** | Decode JWT headers, payloads, and claims. Shows expiry status, time remaining, and human-readable timestamps for iat/exp/nbf. |
 | **JWT Generator** | Sign JWTs with HS, RS, PS, ES256/384 or EdDSA keys. Keys stay in your browser. |
 

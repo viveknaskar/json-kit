@@ -1,68 +1,203 @@
 /* ============================================
-   MockJson.js — Generate mock data from a JSON Schema
+   MockJson.js — Generate mock data from a list of fields or a JSON Schema
    ============================================ */
 
-import { copyToClipboard, downloadText } from '../core/Utils.js'
+import { copyToClipboard, downloadText, showPreview } from '../core/Utils.js'
+import { jsonToCsv } from './JsonToCsv.js'
+import { jsonToSql } from './JsonToSql.js'
+
+const MAX_RECORDS = 50000
+
+const DEFAULT_FIELDS = [
+  { name: 'id',        type: 'row' },
+  { name: 'name',      type: 'name' },
+  { name: 'email',     type: 'email' },
+  { name: 'age',       type: 'integer', min: '18', max: '80' },
+  { name: 'plan',      type: 'enum', options: 'free, pro, team' },
+  { name: 'createdAt', type: 'datetime' },
+]
+
+const FORMATS = {
+  json: { ext: 'json', mime: 'application/json', write: rows => JSON.stringify(rows.length === 1 ? rows[0] : rows, null, 2) },
+  csv:  { ext: 'csv',  mime: 'text/csv',         write: rows => jsonToCsv(rows) },
+  sql:  { ext: 'sql',  mime: 'application/sql',  write: (rows, sql) => jsonToSql(rows, { ...sql, createTable: true }) },
+  ts:   { ext: 'ts',   mime: 'text/plain',       write: rows => rowsToTypeScript(rows) },
+}
 
 export function init() {
-  const schemaEl = document.getElementById('mg-schema')
-  const countEl  = document.getElementById('mg-count')
-  const output   = document.getElementById('mg-output')
-  const status   = document.getElementById('mg-status')
+  const schemaEl  = document.getElementById('mg-schema')
+  const fieldsEl  = document.getElementById('mg-fields')
+  const countEl   = document.getElementById('mg-count')
+  const formatEl  = document.getElementById('mg-format')
+  const tableEl   = document.getElementById('mg-table')
+  const dialectEl = document.getElementById('mg-dialect')
+  const output    = document.getElementById('mg-output')
+  const status    = document.getElementById('mg-status')
+  const modeBtns  = [...document.querySelectorAll('#mg-mode [data-mode]')]
 
   if (!schemaEl) return
 
+  let mode = 'fields'
+  let rows = null         // kept, so switching format shows the same records
+  let text = ''           // full output, which may be shown cut short
+  let builtSchema = ''    // the last schema the field editor wrote
+
+  DEFAULT_FIELDS.forEach(addField)
+
   document.getElementById('mg-btn').addEventListener('click', run)
-  document.getElementById('mg-regen').addEventListener('click', run)
+  document.getElementById('mg-add').addEventListener('click', () => {
+    addField({ name: '', type: 'text' }).querySelector('input').focus()
+  })
 
   schemaEl.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') run()
   })
 
+  modeBtns.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)))
+
   document.getElementById('mg-clear').addEventListener('click', () => {
     schemaEl.value = ''
-    output.textContent = ''
-    output.className = 'output-area empty'
-    output.dataset.raw = ''
+    fieldsEl.textContent = ''
+    DEFAULT_FIELDS.forEach(addField)
+    if (mode === 'schema') fillSchema()
+    rows = null
+    clearOutput()
     setStatus('', '')
   })
 
+  formatEl.addEventListener('change', () => {
+    document.getElementById('mg-sql-opts').hidden = formatEl.value !== 'sql'
+    if (rows) show()
+  })
+  ;[tableEl, dialectEl].forEach(el => el.addEventListener('change', () => { if (rows) show() }))
+
   document.getElementById('mg-copy').addEventListener('click', () => {
-    const text = output.dataset.raw
     if (text) copyToClipboard(text)
   })
 
   document.getElementById('mg-download').addEventListener('click', () => {
-    const text = output.dataset.raw
-    if (text) downloadText(text, 'mock.json', 'application/json')
+    const { ext, mime } = FORMATS[formatEl.value]
+    if (text) downloadText(text, `mock.${ext}`, mime)
   })
 
-  function run() {
-    const raw = schemaEl.value.trim()
-    if (!raw) { setStatus('Paste a JSON Schema to generate mock data.', 'info'); return }
+  // ---- Describing the data ----
 
-    let schema
+  function setMode(next) {
+    mode = next
+    for (const btn of modeBtns) {
+      btn.classList.toggle('active', btn.dataset.mode === mode)
+      btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode))
+    }
+    document.getElementById('mg-fields-pane').hidden = mode !== 'fields'
+    document.getElementById('mg-schema-pane').hidden = mode !== 'schema'
+    if (mode === 'schema') fillSchema()
+  }
+
+  /** Show the fields as a schema, unless that would replace one the user wrote. */
+  function fillSchema() {
+    if (schemaEl.value.trim() && schemaEl.value !== builtSchema) return
     try {
-      schema = JSON.parse(raw)
+      builtSchema = JSON.stringify(fieldsToSchema(readFields()), null, 2)
+      schemaEl.value = builtSchema
+    } catch {
+      // Unfinished fields: leave the schema as it is
+    }
+  }
+
+  function addField({ name, type, min = '', max = '', options = '' }) {
+    const row = document.createElement('div')
+    row.className = 'mg-field'
+    row.innerHTML = `
+      <input class="inline-input" data-part="name" type="text" placeholder="Field name" aria-label="Field name" spellcheck="false" autocomplete="off" />
+      <select class="inline-input" data-part="type" aria-label="Type">
+        ${Object.entries(FIELD_TYPES).map(([id, t]) => `<option value="${id}">${t.label.replace('&', '&amp;')}</option>`).join('')}
+      </select>
+      <span class="mg-field-extra">
+        <input class="inline-input" data-part="min" type="number" step="any" placeholder="Min" aria-label="Minimum" />
+        <input class="inline-input" data-part="max" type="number" step="any" placeholder="Max" aria-label="Maximum" />
+        <input class="inline-input" data-part="options" type="text" placeholder="red, green, blue" aria-label="Choices, separated by commas" />
+      </span>
+      <select class="inline-input" data-part="nullRate" aria-label="How often it is empty">
+        <option value="0">No nulls</option>
+        <option value="0.1">10% null</option>
+        <option value="0.3">30% null</option>
+      </select>
+      <button type="button" class="btn btn-ghost btn-sm" aria-label="Remove field">✕</button>
+    `
+    const part = key => row.querySelector(`[data-part="${key}"]`)
+    Object.entries({ name, type, min, max, options }).forEach(([key, value]) => { part(key).value = value })
+
+    const showParts = () => {
+      const spec = FIELD_TYPES[part('type').value]
+      part('min').hidden = part('max').hidden = !spec.range
+      part('options').hidden = !spec.options
+      part('nullRate').hidden = part('type').value === 'row'
+    }
+    part('type').addEventListener('change', showParts)
+    row.querySelector('button').addEventListener('click', () => {
+      const next = row.nextElementSibling ?? row.previousElementSibling
+      row.remove()
+      ;(next?.querySelector('button') ?? document.getElementById('mg-add')).focus()
+    })
+    showParts()
+    fieldsEl.append(row)
+    return row
+  }
+
+  function readFields() {
+    return [...fieldsEl.children].map(row => {
+      const field = Object.fromEntries([...row.querySelectorAll('[data-part]')].map(el => [el.dataset.part, el.value]))
+      return { ...field, nullRate: field.type === 'row' ? 0 : Number(field.nullRate) }
+    })
+  }
+
+  function readSchema() {
+    if (mode === 'fields') return fieldsToSchema(readFields())
+    try {
+      return JSON.parse(schemaEl.value)
     } catch (e) {
-      setStatus(`✕ Schema parse error: ${e.message.split('\n')[0]}`, 'error')
+      throw new Error(`Schema parse error: ${e.message.split('\n')[0]}`)
+    }
+  }
+
+  // ---- Generating ----
+
+  function run() {
+    if (mode === 'schema' && !schemaEl.value.trim()) {
+      setStatus('Paste a JSON Schema to generate mock data.', 'info')
       return
     }
-
-    const count = Math.max(1, Math.min(50, parseInt(countEl.value, 10) || 3))
-
+    const count = Math.max(1, Math.min(MAX_RECORDS, parseInt(countEl.value, 10) || 10))
+    countEl.value = count
     try {
-      const generated = count === 1
-        ? generateValue(schema)
-        : Array.from({ length: count }, () => generateValue(schema))
-      const json = JSON.stringify(generated, null, 2)
-      output.textContent = json
-      output.className = 'output-area'
-      output.dataset.raw = json
-      setStatus(`✓ Generated ${count === 1 ? '1 record' : count + ' records'}`, 'success')
+      rows = generateRows(readSchema(), count)
+      show()
     } catch (e) {
+      rows = null
+      clearOutput()
       setStatus(`✕ ${e.message}`, 'error')
     }
+  }
+
+  function show() {
+    const format = formatEl.value
+    try {
+      if (format === 'csv' && rows.some(r => r === null || typeof r !== 'object' || Array.isArray(r))) {
+        throw new Error('CSV needs a schema that describes an object')
+      }
+      text = FORMATS[format].write(rows, { table: tableEl.value.trim() || 'my_table', dialect: dialectEl.value })
+      const cut = showPreview(output, text)
+      setStatus(`✓ Generated ${rows.length.toLocaleString()} record${rows.length !== 1 ? 's' : ''}${cut ? ' · showing the first part' : ''}`, 'success')
+    } catch (e) {
+      clearOutput()
+      setStatus(`✕ ${e.message}`, 'error')
+    }
+  }
+
+  function clearOutput() {
+    text = ''
+    output.textContent = ''
+    output.className = 'output-area empty'
   }
 
   function setStatus(msg, type) {
@@ -75,7 +210,7 @@ export function init() {
 
 const FIRST_NAMES = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry', 'Iris', 'Jack']
 const LAST_NAMES  = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Miller', 'Davis', 'Wilson', 'Moore']
-const DOMAINS     = ['example.com', 'test.org', 'demo.net', 'sample.io', 'mock.dev']
+const DOMAINS     = ['example.com', 'example.org', 'example.net']   // reserved, so they never reach anyone
 const WORDS       = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'adipiscing', 'elit', 'sed', 'do']
 
 /**
@@ -86,6 +221,9 @@ const WORDS       = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur', 'a
  */
 export function generateValue(schema, key = '') {
   if (!schema || typeof schema !== 'object') return null
+
+  if (Math.random() < schema['x-nullRate']) return null
+  if (schema['x-hint']) key = schema['x-hint']
 
   if ('const' in schema) return schema.const
   if (schema.enum)  return pick(schema.enum)
@@ -231,12 +369,13 @@ function generateFormat(format) {
 
 function generateNumber(schema) {
   const min = schema.minimum ?? (schema.exclusiveMinimum ?? 0)
-  const max = schema.maximum ?? (schema.exclusiveMaximum ?? 100)
+  const max = schema.maximum ?? (schema.exclusiveMaximum ?? Math.max(100, min + 100))
   return parseFloat((Math.random() * (max - min) + min).toFixed(2))
 }
 
 function generateInteger(schema, key = '') {
-  const k = key.toLowerCase()
+  const bounded = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'].some(b => b in schema)
+  const k = bounded ? '' : key.toLowerCase()   // limits in the schema beat a guess from the name
   if (/age/.test(k))              return randInt(18, 80)
   if (/year/.test(k))             return randInt(2000, 2025)
   if (/(price|cost|amount)/.test(k)) return randInt(1, 500)
@@ -245,8 +384,125 @@ function generateInteger(schema, key = '') {
   const hasExcMin = typeof schema.exclusiveMinimum === 'number'
   const hasExcMax = typeof schema.exclusiveMaximum === 'number'
   const min = schema.minimum ?? (hasExcMin ? schema.exclusiveMinimum + 1 : 1)
-  const max = schema.maximum ?? (hasExcMax ? schema.exclusiveMaximum - 1 : 1000)
+  const max = schema.maximum ?? (hasExcMax ? schema.exclusiveMaximum - 1 : Math.max(1000, min + 1000))
   return randInt(Math.ceil(min), Math.floor(max))
+}
+
+/**
+ * Generate several records. Top-level properties marked `x-rowNumber` count up from 1.
+ * @param {object} schema
+ * @param {number} count
+ * @returns {Array}
+ */
+export function generateRows(schema, count) {
+  const counters = Object.keys(schema?.properties ?? {}).filter(k => schema.properties[k]?.['x-rowNumber'])
+  return Array.from({ length: count }, (_, i) => {
+    const row = generateValue(schema)
+    if (row && typeof row === 'object') for (const key of counters) row[key] = i + 1
+    return row
+  })
+}
+
+/** Field types offered by the field editor, and the schema each one stands for. */
+export const FIELD_TYPES = {
+  row:      { label: 'Row number',   schema: { type: 'integer', 'x-rowNumber': true } },
+  uuid:     { label: 'UUID',         schema: { type: 'string', format: 'uuid' } },
+  name:     { label: 'Full name',    schema: { type: 'string', 'x-hint': 'name' } },
+  email:    { label: 'Email',        schema: { type: 'string', format: 'email' } },
+  phone:    { label: 'Phone',        schema: { type: 'string', 'x-hint': 'phone' } },
+  text:     { label: 'Text',         schema: { type: 'string', 'x-hint': 'text' } },
+  city:     { label: 'City',         schema: { type: 'string', 'x-hint': 'city' } },
+  country:  { label: 'Country',      schema: { type: 'string', 'x-hint': 'country' } },
+  url:      { label: 'URL',          schema: { type: 'string', format: 'uri' } },
+  integer:  { label: 'Whole number', schema: { type: 'integer' }, range: [1, 100] },
+  price:    { label: 'Price',        schema: { type: 'number' },  range: [1, 500] },
+  boolean:  { label: 'True / false', schema: { type: 'boolean' } },
+  enum:     { label: 'Choice',       schema: {}, options: true },
+  date:     { label: 'Date',         schema: { type: 'string', format: 'date' } },
+  datetime: { label: 'Date & time',  schema: { type: 'string', format: 'date-time' } },
+}
+
+/**
+ * Build a JSON Schema from the rows of the field editor.
+ * @param {{ name: string, type: string, min?: string, max?: string, options?: string, nullRate?: number }[]} fields
+ * @returns {object}
+ */
+export function fieldsToSchema(fields) {
+  if (!fields.length) throw new Error('Add at least one field')
+  const entries = fields.map(({ name, type, min = '', max = '', options = '', nullRate = 0 }) => {
+    const field = name.trim()
+    if (!field) throw new Error('Every field needs a name')
+    const spec = FIELD_TYPES[type]
+    const schema = { ...spec.schema }
+
+    if (spec.range) {
+      schema.minimum = min === '' ? Math.min(spec.range[0], max === '' ? Infinity : Number(max)) : Number(min)
+      schema.maximum = max === '' ? Math.max(spec.range[1], schema.minimum) : Number(max)
+      if (schema.minimum > schema.maximum) throw new Error(`"${field}" has a minimum above its maximum`)
+      if (type === 'integer' && Math.ceil(schema.minimum) > Math.floor(schema.maximum)) {
+        throw new Error(`"${field}" has no whole number between its minimum and maximum`)
+      }
+    }
+    if (spec.options) {
+      schema.enum = options.split(',').map(o => o.trim()).filter(Boolean)
+      if (!schema.enum.length) throw new Error(`"${field}" needs some choices, separated by commas`)
+    }
+    if (nullRate > 0) {
+      if (schema.type) schema.type = [schema.type, 'null']
+      if (schema.enum) schema.enum.push(null)
+      schema['x-nullRate'] = nullRate
+    }
+    return [field, schema]
+  })
+
+  const names = entries.map(([name]) => name)
+  const repeated = names.find((name, i) => names.indexOf(name) !== i)
+  if (repeated) throw new Error(`Two fields are named "${repeated}"`)
+  return { type: 'object', required: names, properties: Object.fromEntries(entries) }
+}
+
+/**
+ * Write records as a TypeScript interface and a typed array.
+ * Fields missing from some records become optional.
+ * @param {object[]} rows
+ * @param {string} [name]
+ * @returns {string}
+ */
+export function rowsToTypeScript(rows, name = 'Row') {
+  const body = unionType(rows, '')
+  const declaration = rows.length && rows.every(isPlainObject)
+    ? `export interface ${name} ${body}`
+    : `export type ${name} = ${body}`
+  return `${declaration}\n\nexport const data: ${name}[] = ${JSON.stringify(rows, null, 2)}\n`
+}
+
+/** The TypeScript type that covers every one of the values. */
+function unionType(values, indent) {
+  const types = new Set()
+  const objects = values.filter(isPlainObject)
+  const arrays  = values.filter(Array.isArray)
+
+  if (objects.length) {
+    const inner = indent + '  '
+    const keys = [...new Set(objects.flatMap(o => Object.keys(o)))]
+    const lines = keys.map(key => {
+      const present = objects.filter(o => Object.hasOwn(o, key))
+      const label = /^[a-zA-Z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)
+      return `${inner}${label}${present.length < objects.length ? '?' : ''}: ${unionType(present.map(o => o[key]), inner)};`
+    })
+    types.add(lines.length ? `{\n${lines.join('\n')}\n${indent}}` : 'Record<string, never>')
+  }
+  if (arrays.length) {
+    const inner = unionType(arrays.flat(), indent)
+    types.add(inner.includes(' | ') ? `(${inner})[]` : `${inner}[]`)
+  }
+  for (const value of values) if (value !== null && typeof value !== 'object') types.add(typeof value)
+  if (values.includes(null)) types.add('null')
+  return [...types].join(' | ') || 'unknown'
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 // ---- Helpers ----
