@@ -29,7 +29,7 @@ import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
 import { parseDocument, jsonStats, findTable, flattenRow, toJsonLines } from '../../src/tools/JsonStudio.js'
 import { initUndoClear } from '../../src/core/UndoClear.js'
 import { plural, statsHTML } from '../../src/core/Utils.js'
-import { parseJson, stringifyJson, toNumber, isNumber } from '../../src/core/Json.js'
+import { parseJson, stringifyJson, toNumber, isNumber, numberOrText } from '../../src/core/Json.js'
 import { icon } from '../../src/core/Icons.js'
 import { SAMPLE } from '../../src/core/HeroDemo.js'
 import { matchTools } from '../../src/core/ToolSearch.js'
@@ -3218,5 +3218,24 @@ describe('long whole numbers', () => {
   it('refuses YAML numbers that JSON has no way to write', () => {
     expect(() => parseYaml('a: 1\nb: .inf')).toThrow(/^Line 2: JSON can't hold/)
     expect(() => parseYaml('a: 1e999')).toThrow(/^Line 1: JSON can't hold/)
+  })
+})
+
+/* ===========================
+   numberOrText
+   =========================== */
+describe('numberOrText', () => {
+  it.each(['02134', '007', '-01', '00', '00.5', '+15551234567', '0x10', '1.', '.', '-', '', ' ', 'e5', '1e999', 'Infinity', '1,000', '555-1234'])('keeps %j as text', (text) => {
+    expect(numberOrText(text)).toBe(text)
+  })
+
+  it.each([['0', 0], ['42', 42], ['-7', -7], ['0.5', 0.5], ['.5', 0.5], ['-.5', -0.5], ['1.50', 1.5], ['1e3', 1000], [' 12 ', 12], ['12345678901234567890', 12345678901234567890n]])('reads %j as a number', (text, number) => {
+    expect(numberOrText(text)).toBe(number)
+  })
+
+  it('keeps leading zeros in CSV and XML', () => {
+    expect(csvToJson('zip,n\n02134,5')).toEqual([{ zip: '02134', n: 5 }])
+    expect(xmlToJson('<r><zip>02134</zip><n>5</n></r>')).toEqual({ zip: '02134', n: 5 })
+    expect(csvToJson(jsonToCsv([{ zip: '02134' }]))).toEqual([{ zip: '02134' }])
   })
 })

@@ -61,6 +61,18 @@ export function toNumber(text) {
   return isRounded && /^\s*([-+]?\d+|0x[\da-f]+|0o[0-7]+)\s*$/i.test(text) ? BigInt(text) : number
 }
 
+/**
+ * Read a CSV cell or XML text as a number, if writing it as one loses nothing.
+ * ZIP codes (02134), phone numbers (+1555) and codes like 0x10 stay as text.
+ * @param {string} text
+ * @returns {string|number|bigint}
+ */
+export function numberOrText(text) {
+  if (!/^\s*-?(0|[1-9]\d*)?(\.\d+)?([eE][-+]?\d+)?\s*$/.test(text) || !/^\s*-?\.?\d/.test(text)) return text
+  const number = toNumber(text)
+  return typeof number === 'bigint' || Number.isFinite(number) ? number : text
+}
+
 /** @param {any} value */
 export function isNumber(value) {
   return typeof value === 'number' || typeof value === 'bigint'

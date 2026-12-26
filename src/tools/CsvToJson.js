@@ -3,7 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
-import { stringifyJson, toNumber } from '../core/Json.js'
+import { numberOrText, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('c2j-input')
@@ -158,7 +158,5 @@ function coerce(str) {
   if (str === 'true') return true
   if (str === 'false') return false
   if (str === 'null' || str === 'NULL') return null
-  const n = toNumber(str)
-  if ((typeof n === 'bigint' || Number.isFinite(n)) && str.trim() !== '') return n
-  return str
+  return numberOrText(str)
 }
