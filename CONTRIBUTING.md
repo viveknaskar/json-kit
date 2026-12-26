@@ -22,7 +22,9 @@ Thank you for your interest in contributing! All contributions — bug reports, 
 json-kit/
 ├── public/                   # Static assets (favicon, og-image, screenshots)
 ├── src/
+│   ├── assets/fonts/         # Self-hosted fonts and their licenses
 │   ├── styles/
+│   │   ├── fonts.css         # Font faces
 │   │   ├── base.css          # CSS variables, dark theme, reset, animations
 │   │   ├── layout.css        # Header, footer, hero, tool grid
 │   │   ├── components.css    # Cards, buttons, toasts, tabs

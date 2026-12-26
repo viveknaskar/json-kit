@@ -145,9 +145,9 @@
 }
 
 .btn-danger {
-  background: rgba(239,68,68,0.15);
+  background: color-mix(in srgb, var(--error) 15%, transparent);
   color: var(--error);
-  border: 1px solid rgba(239,68,68,0.3);
+  border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
 }
 
 .btn-sm {
@@ -260,10 +260,12 @@ textarea.code-area::placeholder {
 [data-theme="light"] .toast.toast-success { color: #fff; }
 
 .toast.toast-error {
-  background: #dc2626;
-  color: #fff;
+  background: var(--error);
+  color: #000;
   border-color: transparent;
 }
+
+[data-theme="light"] .toast.toast-error { color: #fff; }
 
 .toast.toast-info {
   background: var(--bg-card);
@@ -335,9 +337,9 @@ textarea.code-area::placeholder {
 }
 
 .badge-red {
-  background: rgba(239,68,68,0.15);
+  background: color-mix(in srgb, var(--error) 15%, transparent);
   color: #f87171;
-  border: 1px solid rgba(239,68,68,0.25);
+  border: 1px solid color-mix(in srgb, var(--error) 25%, transparent);
 }
 
 .badge-yellow {

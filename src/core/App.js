@@ -153,12 +153,12 @@ export default class App {
                 <h2>Private by design</h2>
                 <p>Every tool in JSON Kit runs entirely in your browser using JavaScript. Your JSON data is never sent to any server — not even ours.</p>
                 <p>This makes JSON Kit safe for sensitive payloads: API responses, config files, internal data structures. Process freely.</p>
-                <p>Built with Vite and vanilla ES modules — no tracking, no ads, no frameworks bloat.</p>
+                <p>Built with Vite and vanilla ES modules — no tracking, no ads, no framework bloat. Even the fonts are served from this site.</p>
               </div>
               <div class="about-features">
                 <div class="about-feature">
                   <div class="about-feature-icon">⚡</div>
-                  <div><strong>Instant processing</strong> — transformations happen as you type, with no server round-trips adding latency.</div>
+                  <div><strong>Fast</strong> — results appear right away, because nothing travels to a server and back.</div>
                 </div>
                 <div class="about-feature">
                   <div class="about-feature-icon">🔒</div>
@@ -170,7 +170,7 @@ export default class App {
                 </div>
                 <div class="about-feature">
                   <div class="about-feature-icon">♿</div>
-                  <div><strong>Keyboard friendly</strong> — navigate with Tab, trigger actions with Enter, copy with Ctrl+C.</div>
+                  <div><strong>Keyboard friendly</strong> — press / to search, Tab to move around, and Ctrl+Enter (⌘+Enter on Mac) in an editor to run the tool.</div>
                 </div>
               </div>
             </div>
@@ -760,7 +760,7 @@ export default class App {
           </div>
           <div class="diff-summary" id="diff-summary" style="display:none;">
             <div class="diff-summary-item"><div class="diff-dot" style="background:#22c55e"></div><span id="diff-added-count">0 added</span></div>
-            <div class="diff-summary-item"><div class="diff-dot" style="background:#ef4444"></div><span id="diff-removed-count">0 removed</span></div>
+            <div class="diff-summary-item"><div class="diff-dot" style="background:var(--error)"></div><span id="diff-removed-count">0 removed</span></div>
             <div class="diff-summary-item"><div class="diff-dot" style="background:#f59e0b"></div><span id="diff-changed-count">0 changed</span></div>
           </div>
         </div>

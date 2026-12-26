@@ -11,6 +11,7 @@
   --bg-tertiary: #1a1a1e;
   --border: #2a2a2e;
   --border-hover: #3a3a40;
+  --field-border: #72727c;   /* at least 3:1, so fields are easy to find */
   --text: #e8e8ec;
   --text-primary: #e8e8ec;
   --text-muted: #8a8a94;
@@ -23,7 +24,7 @@
   --accent-glow: rgba(255, 107, 74, 0.15);
   --success: #4ade80;
   --green: #4ade80;
-  --error: #ef4444;
+  --error: #f7588f;          /* raspberry, to stay clear of the orange accent */
   --warning: #fbbf24;
   --blue: #60a5fa;
   --purple: #a78bfa;
@@ -52,6 +53,7 @@
   --bg-tertiary: #e8e8ee;
   --border: #dcdce4;
   --border-hover: #c4c4cf;
+  --field-border: #7f7f91;
   --text: #111113;
   --text-primary: #111113;
   --text-muted: #5c5c70;
@@ -64,7 +66,7 @@
   --accent-glow: rgba(192, 58, 28, 0.12);
   --success: #15803d;
   --green: #15803d;
-  --error: #c81e1e;
+  --error: #b4125a;
   --warning: #b45309;
   --blue: #2563eb;
   --purple: #7c3aed;
@@ -136,7 +138,7 @@ textarea, input, select {
   font-size: 0.8125rem;
   background: var(--bg-tertiary);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   transition: border-color var(--transition), box-shadow var(--transition);
   outline: none;
