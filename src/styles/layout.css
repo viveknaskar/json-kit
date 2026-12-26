@@ -95,32 +95,23 @@
 
 /* ---- Hero ---- */
 .hero {
-  text-align: center;
-  padding: 80px 40px 60px;
-  position: relative;
-}
-
-.hero::before {
-  content: '';
-  position: absolute;
-  top: -100px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(600px, 100%);
-  height: 400px;
-  background: radial-gradient(ellipse, var(--accent-glow) 0%, transparent 70%);
-  pointer-events: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 56px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 64px 40px 40px;
 }
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2.625rem, 6vw, 4.5rem);
+  font-size: clamp(2.5rem, 4.4vw, 3.5rem);
   font-weight: 400;
   line-height: 1.1;
   letter-spacing: -1px;
   color: var(--text);
-  margin-bottom: 20px;
-  position: relative;
+  margin-bottom: 16px;
 }
 
 .hero-title em {
@@ -131,18 +122,15 @@
 .hero-tagline {
   color: var(--text-muted);
   font-size: 1.0625rem;
-  max-width: 520px;
-  margin: 0 auto 36px;
+  max-width: 30rem;
+  margin-bottom: 28px;
   line-height: 1.6;
-  position: relative;
 }
 
 .hero-badges {
   display: flex;
-  gap: 24px;
-  justify-content: center;
+  gap: 8px 20px;
   flex-wrap: wrap;
-  position: relative;
 }
 
 .hero-badges span {
@@ -161,11 +149,60 @@
   font-size: 0.75rem;
 }
 
+/* ---- Hero sample ---- */
+.hero-demo {
+  background: var(--bg-card);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+/* One fixed height, so switching views never moves the page */
+.demo-panel { height: 17rem; }
+
+.demo-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 1rem;
+  overflow: auto;
+}
+
+textarea.demo-view {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  line-height: 1.75;
+  resize: none;
+}
+textarea.demo-view:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+#demo-table { padding: 0; }
+#demo-table:not(:has(table)) { padding: 1rem; color: var(--text-muted); }
+#demo-table .js-table-grid { width: 100%; font-size: 0.8125rem; }
+#demo-table .js-table-grid th,
+#demo-table .js-table-grid td { padding: 0.45rem 1rem; }
+
+.demo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-secondary);
+}
+
+.demo-status { font-size: 0.8125rem; color: var(--text-muted); }
+.demo-status.error { color: var(--error); }
+
 /* ---- Tool Search ---- */
 .tool-search {
   position: relative;
   max-width: 440px;
-  margin: 0 auto 28px;
+  margin-bottom: 12px;
 }
 
 .tool-search-input {
@@ -190,6 +227,7 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 22px;
+  text-align: center;
   color: var(--text-muted);
   border: 1px solid var(--border-hover);
   border-radius: 6px;
@@ -325,11 +363,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
   color: var(--accent);
   flex-shrink: 0;
   margin-top: 0.1rem;
 }
+.about-feature-icon .icon { width: 0.9rem; height: 0.9rem; stroke-width: 2; }
 
 /* ---- Footer ---- */
 .site-footer {
@@ -416,9 +454,18 @@
 }
 
 /* ---- Responsive ---- */
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 40px 20px 24px;
+  }
+  /* The sample would sit between the search field and its results */
+  .searching .hero-demo { display: none; }
+}
+
 @media (max-width: 768px) {
   .site-header { padding: 0 20px; }
-  .hero { padding: 50px 20px 40px; }
   .tools-page { padding: 2rem 20px 4rem; }
   .site-nav { gap: 2px; }
   .nav-link { padding: 6px 10px; font-size: 0.8125rem; }
@@ -438,8 +485,33 @@
 }
 
 @media (max-width: 480px) {
-  .tool-grid { grid-template-columns: 1fr; }
-  .hero-badges { gap: 16px; }
+  /* Each section becomes one list with a short row per tool */
+  .tool-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .tool-grid .tool-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: center;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 0;
+  }
+  .tool-grid .tool-card:not(:first-child) { border-top: 1px solid var(--border); }
+  .tool-grid .tool-card:hover { transform: none; }
+  .tool-grid .tool-card:focus-visible { outline-offset: -2px; }
+  .tool-grid .tool-card .tool-icon { grid-row: span 2; margin: 0; }
+  .tool-grid .card-name { margin: 0; font-size: 0.9375rem; line-height: 1.4; }
+  .tool-grid .card-desc { line-height: 1.4; }
+  .tools-section { margin-bottom: 36px; }
+  .demo-panel { height: 13.5rem; }
+  textarea.demo-view { padding: 0.875rem; font-size: 0.75rem; }
 }
 
 /* Keep a section heading clear of the sticky header when linked to */

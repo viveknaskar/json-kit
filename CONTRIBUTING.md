@@ -31,6 +31,8 @@ json-kit/
 │   │   └── tools.css         # Two-column editor layout, diff highlighting
 │   ├── core/
 │   │   ├── App.js            # App shell HTML, routing, navigation
+│   │   ├── HeroDemo.js       # Live JSON sample on the home page
+│   │   ├── Icons.js          # Tool icons
 │   │   ├── JsonTree.js       # Collapsible tree shared by JSON Viewer and JSON Studio
 │   │   └── Utils.js          # Shared utilities (clipboard, download, toast, stats)
 │   ├── tools/                # One file per tool, each exports init()
@@ -68,7 +70,7 @@ json-kit/
 ## Adding a New Tool
 
 1. Create `src/tools/YourTool.js` and export an `init()` function that binds event listeners
-2. Add the tool entry to the `tools` array in `src/core/App.js`
+2. Add the tool entry to the `tools` array in `src/core/App.js`, and draw its icon in `src/core/Icons.js`
 3. Add a `yourToolViewHTML()` method in `App.js` and call it inside `toolViewsHTML()`
 4. Import and call `init()` in `src/main.js`
 

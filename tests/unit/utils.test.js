@@ -28,6 +28,8 @@ import { jsonToSql } from '../../src/tools/JsonToSql.js'
 import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
 import { parseDocument, jsonStats, findTable, flattenRow, toJsonLines } from '../../src/tools/JsonStudio.js'
 import { initUndoClear } from '../../src/core/UndoClear.js'
+import { icon } from '../../src/core/Icons.js'
+import { SAMPLE } from '../../src/core/HeroDemo.js'
 import { matchTools } from '../../src/core/ToolSearch.js'
 import { tools } from '../../src/core/App.js'
 
@@ -3004,5 +3006,56 @@ describe('undo', () => {
     undoButton().click()
     expect(a.value).toBe('{"x":1}')
     expect(b.value).toBe('changed')
+  })
+})
+
+/* ===========================
+   jsonToYaml — layout
+   =========================== */
+describe('jsonToYaml — layout', () => {
+  it('lines up every key of an object in a list', () => {
+    expect(jsonToYaml({ users: [{ id: 1, tags: ['a', 'b'] }, { id: 2, at: { x: 1 } }] })).toBe([
+      'users:',
+      '  - id: 1',
+      '    tags:',
+      '      - a',
+      '      - b',
+      '  - id: 2',
+      '    at:',
+      '      x: 1',
+    ].join('\n'))
+  })
+
+  it('writes lists inside lists, and empty values, inline with the dash', () => {
+    expect(jsonToYaml([[1, 2], [], {}, { a: {}, b: [] }])).toBe('- - 1\n  - 2\n- []\n- {}\n- a: {}\n  b: []')
+  })
+
+  it.each([
+    ['a\nb', '"a\\nb"'],
+    ['a\tb', '"a\\tb"'],
+    ['"q"', `'"q"'`],
+    ["'q", `"'q"`],
+    ['+1', "'+1'"],
+    ['.5', "'.5'"],
+    ["it's", "it's"],
+  ])('writes the string %j as %s', (value, yaml) => {
+    expect(jsonToYaml(value)).toBe(yaml)
+  })
+})
+
+/* ===========================
+   Home page
+   =========================== */
+describe('home page', () => {
+  it('has a different icon for every tool', () => {
+    const drawn = tools.map(t => icon(t.id))
+    expect(new Set(drawn).size).toBe(tools.length)
+    expect(() => icon('missing')).toThrow(/No icon/)
+  })
+
+  it('has a sample that every view can show', () => {
+    const { data } = parseDocument(SAMPLE)
+    expect(findTable(data).rows).toHaveLength(6)
+    expect(parseYaml(jsonToYaml(data))).toEqual(data)
   })
 })

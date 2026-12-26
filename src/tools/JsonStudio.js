@@ -4,6 +4,7 @@
 
 import { copyToClipboard, downloadText, countStats, formatBytes, locateJsonError, goToPosition, showPreview } from '../core/Utils.js'
 import { createTree, isContainer } from '../core/JsonTree.js'
+import { initTabs } from '../core/Tabs.js'
 import { formatPath } from './JsonViewer.js'
 import { sortKeys } from './SortKeys.js'
 import { generateSchema } from './JsonSchemaGenerator.js'
@@ -59,27 +60,7 @@ export function init() {
 
   // ---- Tabs ----
 
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => selectView(tab))
-    tab.addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-      if (!step) return
-      e.preventDefault()
-      const next = tabs[(i + step + tabs.length) % tabs.length]
-      next.focus()
-      selectView(next)
-    })
-  })
-
-  function selectView(tab) {
-    view = tab.dataset.view
-    for (const t of tabs) {
-      t.classList.toggle('active', t === tab)
-      t.setAttribute('aria-selected', String(t === tab))
-      t.tabIndex = t === tab ? 0 : -1
-    }
-    showView()
-  }
+  initTabs(tabs, (next) => { view = next; showView() })
 
   // ---- Files ----
 

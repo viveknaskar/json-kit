@@ -58,17 +58,6 @@
   flex: 1;
 }
 
-.tool-title-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-  flex-shrink: 0;
-}
-
 .tool-title {
   font-size: 1.125rem;
   font-weight: 700;
@@ -699,6 +688,7 @@ details[open] > summary.jv-row::before { content: '▾'; }
 }
 
 /* Beats the display set by panes, bars and output areas */
+.hero-demo [hidden],
 .tool-view [hidden] { display: none !important; }
 
 /* ---- JSON Studio ---- */

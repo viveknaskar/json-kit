@@ -71,99 +71,62 @@ export function init() {
   }
 }
 
-// YAML special characters that require quoting
+// Characters and words that mean something else to YAML when left unquoted
 const YAML_SPECIAL = /[:{}\[\],&*#?|<>=!%@`\-]/
-const YAML_NEEDS_QUOTE = /^[\s]|[\s]$|^(true|false|null|yes|no|on|off|~)$/i
+const YAML_NEEDS_QUOTE = /^[\s"'\d.+]|\s$|^(true|false|null|yes|no|on|off|y|n|~)$/i
+// Line breaks, tabs and control characters only survive as escapes
+const YAML_NEEDS_ESCAPE = /[\x00-\x1f\x7f-\x9f\u2028\u2029\ufeff]/
 
 /**
- * Convert a JSON value to YAML string.
+ * Convert a JSON value to a YAML string.
  * @param {any} val
- * @param {number} indent - current indentation level
  * @returns {string}
  */
-export function jsonToYaml(val, indent = 0) {
-  return serializeValue(val, indent)
+export function jsonToYaml(val) {
+  return isBlock(val) ? blockLines(val).join('\n') : inline(val)
 }
 
-function serializeValue(val, indent) {
-  if (val === null) return 'null'
-  if (val === true)  return 'true'
-  if (val === false) return 'false'
-  if (typeof val === 'number') {
-    if (!isFinite(val)) return '.inf'
-    return String(val)
-  }
-  if (typeof val === 'string') return serializeString(val)
-  if (Array.isArray(val)) return serializeArray(val, indent)
-  if (typeof val === 'object') return serializeObject(val, indent)
+// Empty objects and arrays are written inline, as {} and []
+function isBlock(val) {
+  return val !== null && typeof val === 'object' && Object.keys(val).length > 0
+}
+
+function inline(val) {
+  if (typeof val === 'string') return quote(val)
+  if (Array.isArray(val)) return '[]'
+  if (val !== null && typeof val === 'object') return '{}'
+  if (val === Infinity) return '.inf'
   return String(val)
 }
 
-function serializeString(str) {
-  if (str === '') return "''"
-  // Multi-line: use literal block scalar
-  if (str.includes('\n')) {
-    const escaped = str.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
-    return `"${escaped}"`
-  }
-  // Check if quoting is needed
-  if (YAML_NEEDS_QUOTE.test(str) || YAML_SPECIAL.test(str) || /^\d/.test(str) || str.includes('#')) {
-    // Single-quote if no single quotes inside, else double-quote
-    if (!str.includes("'")) {
-      return `'${str}'`
-    }
-    return `"${str.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
-  }
-  return str
-}
-
-function serializeArray(arr, indent) {
-  if (arr.length === 0) return '[]'
-  const pad = '  '.repeat(indent + 1)
-  const lines = arr.map(item => {
-    const v = item
-    if (v !== null && typeof v === 'object') {
-      // Multi-key object inline in array — indent sub-keys
-      const sub = serializeValue(v, indent + 1)
-      const firstNl = sub.indexOf('\n')
-      if (firstNl === -1) return `- ${sub}`
-      // First key on same line as dash, rest indented
-      return `- ${sub}`
-    }
-    return `- ${serializeValue(v, indent + 1)}`
-  })
-  return '\n' + lines.map(l => pad.slice(2) + l).join('\n')
-}
-
-function serializeObject(obj, indent) {
-  const keys = Object.keys(obj)
-  if (keys.length === 0) return '{}'
-  const pad = '  '.repeat(indent + 1)
+/** The lines of a non-empty object or array, without outer indentation. */
+function blockLines(val) {
   const lines = []
-  for (const key of keys) {
-    const val = obj[key]
-    const yamlKey = serializeKey(key)
-    if (val === null || typeof val !== 'object') {
-      lines.push(`${pad}${yamlKey}: ${serializeValue(val, indent + 1)}`)
-    } else if (Array.isArray(val)) {
-      const serialized = serializeArray(val, indent + 1)
-      if (serialized.startsWith('\n')) {
-        lines.push(`${pad}${yamlKey}:${serialized.replace(/\n/g, '\n' + pad)}`)
-      } else {
-        lines.push(`${pad}${yamlKey}: ${serialized}`)
-      }
-    } else {
-      // Nested object
-      const nested = serializeObject(val, indent + 1)
-      lines.push(`${pad}${yamlKey}:\n${nested}`)
+  if (Array.isArray(val)) {
+    for (const item of val) {
+      if (!isBlock(item)) { lines.push(`- ${inline(item)}`); continue }
+      // The first line shares a row with the dash; the rest line up under it
+      blockLines(item).forEach((line, i) => lines.push((i ? '  ' : '- ') + line))
     }
+    return lines
   }
-  return lines.join('\n')
+  for (const [key, item] of Object.entries(val)) {
+    const name = /\s/.test(key) && !YAML_NEEDS_ESCAPE.test(key) && !key.includes("'") ? `'${key}'` : quote(key)
+    if (!isBlock(item)) { lines.push(`${name}: ${inline(item)}`); continue }
+    lines.push(`${name}:`)
+    for (const line of blockLines(item)) lines.push('  ' + line)
+  }
+  return lines
 }
 
-function serializeKey(key) {
-  if (/[:{}\[\],&*#?|<>=!%@`\s"']/.test(key) || YAML_NEEDS_QUOTE.test(key)) {
-    return `'${key.replace(/'/g, "''")}'`
-  }
-  return key
+function quote(str) {
+  if (str === '') return "''"
+  if (YAML_NEEDS_ESCAPE.test(str)) return doubleQuote(str)
+  if (!YAML_NEEDS_QUOTE.test(str) && !YAML_SPECIAL.test(str)) return str
+  return str.includes("'") ? doubleQuote(str) : `'${str}'`
+}
+
+// JSON's escapes are also valid in a double-quoted YAML string
+function doubleQuote(str) {
+  return JSON.stringify(str).replace(/[\x7f-\x9f\u2028\u2029\ufeff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
 }

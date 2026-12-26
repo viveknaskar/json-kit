@@ -30,6 +30,9 @@
   --purple: #a78bfa;
   --yellow: #fbbf24;
   --pink: #f472b6;
+  --cat-essentials: #60a5fa;
+  --cat-convert: #2dd4bf;
+  --cat-transform: #a78bfa;
   --radius: 12px;
   --radius-sm: 8px;
   --radius-lg: 12px;
@@ -72,6 +75,9 @@
   --purple: #7c3aed;
   --yellow: #b45309;
   --pink: #be185d;
+  --cat-essentials: #2563eb;
+  --cat-convert: #0f766e;
+  --cat-transform: #7c3aed;
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.07);
   --shadow-md: 0 4px 12px rgba(0,0,0,0.10);
   --shadow-lg: 0 8px 32px rgba(0,0,0,0.15);

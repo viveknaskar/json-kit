@@ -3,42 +3,44 @@
    ============================================ */
 
 import { initToolSearch } from './ToolSearch.js'
+import { initHeroDemo } from './HeroDemo.js'
+import { icon } from './Icons.js'
 import { initUndoClear } from './UndoClear.js'
 
 // `keywords` holds extra search terms that aren't in the name or description
 export const tools = [
   // Essentials
-  { id: 'format-json',    name: 'Format & Validate',  desc: 'Prettify JSON and detect errors with line numbers',       icon: '✦', accent: '#3b82f6', category: 'essentials', keywords: 'beautify pretty print indent lint check syntax' },
-  { id: 'minify-json',    name: 'Minify JSON',         desc: 'Compress JSON by removing all whitespace',                icon: '⊟', accent: '#8b5cf6', category: 'essentials', keywords: 'compact shrink' },
-  { id: 'sort-keys',      name: 'Sort Keys',           desc: 'Sort all JSON object keys alphabetically',                icon: '⇅', accent: '#06b6d4', category: 'essentials', keywords: 'order alphabetize' },
-  { id: 'repair-json',    name: 'Repair JSON',         desc: 'Fix trailing commas, single quotes, unquoted keys and comments', icon: '⚙', accent: '#f43f5e', category: 'essentials', keywords: 'fix broken invalid' },
-  { id: 'escape-json',    name: 'Escape / Unescape',   desc: 'Escape a string for use inside JSON, or unescape it back',        icon: '⇔', accent: '#0ea5e9', category: 'essentials', keywords: 'stringify quotes' },
-  { id: 'json-viewer',    name: 'JSON Viewer',         desc: 'Explore JSON as a searchable, collapsible tree',           icon: '⊢', accent: '#22c55e', category: 'essentials', keywords: 'explorer browse' },
-  { id: 'json-studio',    name: 'JSON Studio',         desc: 'Format, explore and convert JSON in one workspace',       icon: '◫', accent: '#ff6b4a', category: 'essentials', keywords: 'all in one lines jsonl ndjson geojson open file editor' },
+  { id: 'format-json',    name: 'Format & Validate',  desc: 'Prettify JSON and detect errors with line numbers', category: 'essentials', keywords: 'beautify pretty print indent lint check syntax' },
+  { id: 'minify-json',    name: 'Minify JSON',         desc: 'Compress JSON by removing all whitespace', category: 'essentials', keywords: 'compact shrink' },
+  { id: 'sort-keys',      name: 'Sort Keys',           desc: 'Sort all JSON object keys alphabetically', category: 'essentials', keywords: 'order alphabetize' },
+  { id: 'repair-json',    name: 'Repair JSON',         desc: 'Fix trailing commas, single quotes, unquoted keys and comments', category: 'essentials', keywords: 'fix broken invalid' },
+  { id: 'escape-json',    name: 'Escape / Unescape',   desc: 'Escape a string for use inside JSON, or unescape it back', category: 'essentials', keywords: 'stringify quotes' },
+  { id: 'json-viewer',    name: 'JSON Viewer',         desc: 'Explore JSON as a searchable, collapsible tree', category: 'essentials', keywords: 'explorer browse' },
+  { id: 'json-studio',    name: 'JSON Studio',         desc: 'Format, explore and convert JSON in one workspace', category: 'essentials', keywords: 'all in one lines jsonl ndjson geojson open file editor' },
   // Convert
-  { id: 'json-to-csv',    name: 'JSON to CSV',         desc: 'Convert JSON arrays to CSV spreadsheet format',           icon: '⇢', accent: '#10b981', category: 'convert', keywords: 'excel export' },
-  { id: 'csv-to-json',    name: 'CSV to JSON',         desc: 'Convert CSV data to a JSON array',                        icon: '⇠', accent: '#f59e0b', category: 'convert', keywords: 'excel import' },
-  { id: 'json-to-yaml',   name: 'JSON to YAML',        desc: 'Convert JSON to human-readable YAML format',              icon: '⟿', accent: '#ef4444', category: 'convert', keywords: 'yml' },
-  { id: 'yaml-to-json',   name: 'YAML to JSON',        desc: 'Convert YAML configuration back to JSON',                 icon: '⟻', accent: '#ec4899', category: 'convert', keywords: 'yml' },
-  { id: 'json-to-xml',    name: 'JSON to XML',         desc: 'Convert JSON to structured XML markup',                   icon: '⟩', accent: '#0891b2', category: 'convert'   },
-  { id: 'xml-to-json',    name: 'XML to JSON',         desc: 'Parse XML and convert it back to JSON',                   icon: '⟨', accent: '#7c3aed', category: 'convert'   },
-  { id: 'json-to-ts',     name: 'JSON to TypeScript',  desc: 'Generate TypeScript interfaces from a JSON object',       icon: 'TS', accent: '#3178c6', category: 'convert', keywords: 'types interface' },
-  { id: 'json-to-table',  name: 'JSON to Markdown',    desc: 'Convert a JSON array to a Markdown table',                icon: '⊟', accent: '#059669', category: 'convert'   },
-  { id: 'json-to-sql',    name: 'JSON to SQL',         desc: 'Generate INSERT statements from a JSON array',            icon: '⛁', accent: '#2563eb', category: 'convert', keywords: 'database create table postgres mysql sqlite server' },
+  { id: 'json-to-csv',    name: 'JSON to CSV',         desc: 'Convert JSON arrays to CSV spreadsheet format', category: 'convert', keywords: 'excel export' },
+  { id: 'csv-to-json',    name: 'CSV to JSON',         desc: 'Convert CSV data to a JSON array', category: 'convert', keywords: 'excel import' },
+  { id: 'json-to-yaml',   name: 'JSON to YAML',        desc: 'Convert JSON to human-readable YAML format', category: 'convert', keywords: 'yml' },
+  { id: 'yaml-to-json',   name: 'YAML to JSON',        desc: 'Convert YAML configuration back to JSON', category: 'convert', keywords: 'yml' },
+  { id: 'json-to-xml',    name: 'JSON to XML',         desc: 'Convert JSON to structured XML markup', category: 'convert'   },
+  { id: 'xml-to-json',    name: 'XML to JSON',         desc: 'Parse XML and convert it back to JSON', category: 'convert'   },
+  { id: 'json-to-ts',     name: 'JSON to TypeScript',  desc: 'Generate TypeScript interfaces from a JSON object', category: 'convert', keywords: 'types interface' },
+  { id: 'json-to-table',  name: 'JSON to Markdown',    desc: 'Convert a JSON array to a Markdown table', category: 'convert'   },
+  { id: 'json-to-sql',    name: 'JSON to SQL',         desc: 'Generate INSERT statements from a JSON array', category: 'convert', keywords: 'database create table postgres mysql sqlite server' },
   // Analyze & Transform
-  { id: 'json-merge',     name: 'JSON Merge',          desc: 'Deep merge two JSON objects, with B values taking precedence', icon: '⊞', accent: '#6366f1', category: 'transform', keywords: 'combine join' },
-  { id: 'json-diff',      name: 'JSON Diff',           desc: 'Compare two JSON objects and highlight differences',      icon: '⊕', accent: '#f97316', category: 'transform', keywords: 'difference changes' },
-  { id: 'json-schema',    name: 'Schema Validator',    desc: 'Validate JSON against a JSON Schema definition',          icon: '✓', accent: '#84cc16', category: 'transform', keywords: 'check' },
-  { id: 'schema-gen',     name: 'Schema Generator',    desc: 'Infer a JSON Schema from sample JSON data',               icon: '§', accent: '#65a30d', category: 'transform' },
-  { id: 'flatten-json',   name: 'Flatten JSON',        desc: 'Flatten nested objects to dot-notation keys',             icon: '⬇', accent: '#14b8a6', category: 'transform', keywords: 'dot paths' },
-  { id: 'unflatten-json', name: 'Unflatten JSON',      desc: 'Restore dot-notation keys to nested structure',           icon: '⬆', accent: '#a855f7', category: 'transform', keywords: 'nest expand' },
-  { id: 'json-query',     name: 'JSON Query',          desc: 'Extract data using JSONPath, with wildcards and filters', icon: '⌕', accent: '#fb923c', category: 'transform', keywords: 'jsonpath search find jq' },
-  { id: 'base64-json',    name: 'Base64 Encode/Decode',desc: 'Encode text or JSON to Base64, or decode it back',        icon: '64', accent: '#d97706', category: 'transform' },
-  { id: 'remove-nulls',   name: 'Remove Nulls',        desc: 'Strip null values, empty strings, and empty collections', icon: '∅', accent: '#dc2626', category: 'transform', keywords: 'clean empty' },
-  { id: 'pick-omit',      name: 'Pick / Omit Keys',    desc: 'Extract or remove specific key paths from a JSON object', icon: '⋯', accent: '#0d9488', category: 'transform', keywords: 'select filter exclude' },
-  { id: 'mock-json',      name: 'Mock Generator',      desc: 'Generate realistic fake data as JSON, CSV, SQL or TypeScript', icon: '⚄', accent: '#7c3aed', category: 'transform', keywords: 'fake test sample dummy seed schema' },
-  { id: 'jwt-decode',     name: 'JWT Decoder',         desc: 'Decode and inspect JWT headers, payloads, claims, and expiry', icon: '⊡', accent: '#0284c7', category: 'transform', keywords: 'token' },
-  { id: 'jwt-encode',     name: 'JWT Generator',       desc: 'Sign JWTs with HMAC, RSA, ECDSA or EdDSA keys',           icon: '⊠', accent: '#0369a1', category: 'transform', keywords: 'token encoder create hs256 rs256 es256' },
+  { id: 'json-merge',     name: 'JSON Merge',          desc: 'Deep merge two JSON objects, with B values taking precedence', category: 'transform', keywords: 'combine join' },
+  { id: 'json-diff',      name: 'JSON Diff',           desc: 'Compare two JSON objects and highlight differences', category: 'transform', keywords: 'difference changes' },
+  { id: 'json-schema',    name: 'Schema Validator',    desc: 'Validate JSON against a JSON Schema definition', category: 'transform', keywords: 'check' },
+  { id: 'schema-gen',     name: 'Schema Generator',    desc: 'Infer a JSON Schema from sample JSON data', category: 'transform' },
+  { id: 'flatten-json',   name: 'Flatten JSON',        desc: 'Flatten nested objects to dot-notation keys', category: 'transform', keywords: 'dot paths' },
+  { id: 'unflatten-json', name: 'Unflatten JSON',      desc: 'Restore dot-notation keys to nested structure', category: 'transform', keywords: 'nest expand' },
+  { id: 'json-query',     name: 'JSON Query',          desc: 'Extract data using JSONPath, with wildcards and filters', category: 'transform', keywords: 'jsonpath search find jq' },
+  { id: 'base64-json',    name: 'Base64 Encode/Decode',desc: 'Encode text or JSON to Base64, or decode it back', category: 'transform' },
+  { id: 'remove-nulls',   name: 'Remove Nulls',        desc: 'Strip null values, empty strings, and empty collections', category: 'transform', keywords: 'clean empty' },
+  { id: 'pick-omit',      name: 'Pick / Omit Keys',    desc: 'Extract or remove specific key paths from a JSON object', category: 'transform', keywords: 'select filter exclude' },
+  { id: 'mock-json',      name: 'Mock Generator',      desc: 'Generate realistic fake data as JSON, CSV, SQL or TypeScript', category: 'transform', keywords: 'fake test sample dummy seed schema' },
+  { id: 'jwt-decode',     name: 'JWT Decoder',         desc: 'Decode and inspect JWT headers, payloads, claims, and expiry', category: 'transform', keywords: 'token' },
+  { id: 'jwt-encode',     name: 'JWT Generator',       desc: 'Sign JWTs with HMAC, RSA, ECDSA or EdDSA keys', category: 'transform', keywords: 'token encoder create hs256 rs256 es256' },
 ]
 
 export default class App {
@@ -49,6 +51,7 @@ export default class App {
     this.render()
     this.initNav()
     initUndoClear(container)
+    initHeroDemo({ openTool: id => this.showTool(id) })
     this.search = initToolSearch(tools, {
       openTool: id => this.showTool(id),
       goHome:   () => this.showHome(),
@@ -93,8 +96,9 @@ export default class App {
       <div id="view-home" class="home-view">
         <!-- Hero -->
         <section class="hero">
+          <div class="hero-copy">
           <h1 class="hero-title">Free JSON tools,<br><em>no server needed</em></h1>
-          <p class="hero-tagline">Format, convert, diff, query and merge JSON right in your browser. No uploads to servers. No sign-up. ${tools.length} tools and counting.</p>
+          <p class="hero-tagline">Format, convert, compare and query JSON with ${tools.length} tools that run in your browser. Your data never leaves it.</p>
           <div class="tool-search" role="search">
             <input type="search" id="tool-search" class="tool-search-input" placeholder="Search tools" aria-label="Search tools" aria-describedby="tool-search-status" spellcheck="false" autocomplete="off" />
             <kbd class="tool-search-key" aria-hidden="true">/</kbd>
@@ -105,6 +109,24 @@ export default class App {
             <span>Runs locally</span>
             <span>Works offline</span>
             <span>100% free</span>
+          </div>
+          </div>
+
+          <div class="hero-demo">
+            <div class="tabs pane-tabs" role="tablist" aria-label="View the sample as">
+              <button type="button" class="tab-btn active" role="tab" data-view="json" aria-selected="true" aria-controls="demo-panel">JSON</button>
+              <button type="button" class="tab-btn" role="tab" data-view="table" aria-selected="false" aria-controls="demo-panel" tabindex="-1">Table</button>
+              <button type="button" class="tab-btn" role="tab" data-view="yaml" aria-selected="false" aria-controls="demo-panel" tabindex="-1">YAML</button>
+            </div>
+            <div class="demo-panel" id="demo-panel" role="tabpanel" aria-label="Sample">
+              <textarea id="demo-input" class="demo-view" aria-label="Sample JSON, which you can edit" wrap="off" spellcheck="false" autocomplete="off"></textarea>
+              <div id="demo-table" class="demo-view" hidden></div>
+              <div id="demo-output" class="output-area demo-view" hidden></div>
+            </div>
+            <div class="demo-footer">
+              <span id="demo-status" class="demo-status" role="status"></span>
+              <button type="button" class="btn btn-secondary btn-sm" id="demo-open">Open in JSON Studio</button>
+            </div>
           </div>
         </section>
 
@@ -157,19 +179,19 @@ export default class App {
               </div>
               <div class="about-features">
                 <div class="about-feature">
-                  <div class="about-feature-icon">⚡</div>
+                  <div class="about-feature-icon">${icon('fast')}</div>
                   <div><strong>Fast</strong> — results appear right away, because nothing travels to a server and back.</div>
                 </div>
                 <div class="about-feature">
-                  <div class="about-feature-icon">🔒</div>
+                  <div class="about-feature-icon">${icon('private')}</div>
                   <div><strong>Zero uploads</strong> — all parsing, conversion and diffing happens inside your tab.</div>
                 </div>
                 <div class="about-feature">
-                  <div class="about-feature-icon">◎</div>
+                  <div class="about-feature-icon">${icon('code')}</div>
                   <div><strong>Open source</strong> — inspect the code, contribute tools, or self-host on your own domain.</div>
                 </div>
                 <div class="about-feature">
-                  <div class="about-feature-icon">♿</div>
+                  <div class="about-feature-icon">${icon('keyboard')}</div>
                   <div><strong>Keyboard friendly</strong> — press / to search, Tab to move around, and Ctrl+Enter (⌘+Enter on Mac) in an editor to run the tool.</div>
                 </div>
               </div>
@@ -182,13 +204,8 @@ export default class App {
 
   toolCardHTML(tool) {
     return `
-      <div class="tool-card" data-tool="${tool.id}" role="button" tabindex="0" aria-label="Open ${tool.name}">
-        <div class="card-top">
-          <div class="card-icon" style="background:${tool.accent}18;border:1px solid ${tool.accent}30;">
-            <span style="color:${tool.accent}">${tool.icon}</span>
-          </div>
-          <span class="card-arrow" style="color:${tool.accent}">→</span>
-        </div>
+      <div class="tool-card" data-tool="${tool.id}" data-category="${tool.category}" role="button" tabindex="0" aria-label="Open ${tool.name}">
+        <div class="tool-icon">${icon(tool.id)}</div>
         <div class="card-name">${tool.name}</div>
         <div class="card-desc">${tool.desc}</div>
       </div>
@@ -1549,9 +1566,7 @@ export default class App {
       <div class="tool-header">
         <button class="back-btn" data-nav="home" aria-label="Back to home">← Back</button>
         <div class="tool-title-wrap">
-          <div class="tool-title-icon" style="background:${tool.accent}18;border:1px solid ${tool.accent}30;">
-            <span style="color:${tool.accent}">${tool.icon}</span>
-          </div>
+          <div class="tool-icon" data-category="${tool.category}">${icon(tool.id)}</div>
           <div>
             <h1 class="tool-title" tabindex="-1">${tool.name}</h1>
             <div class="tool-subtitle">${tool.desc}</div>
