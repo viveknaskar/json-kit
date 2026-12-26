@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { parseJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('j2y-input')
@@ -49,7 +50,7 @@ export function init() {
     }
 
     try {
-      const parsed = JSON.parse(raw)
+      const parsed = parseJson(raw)
       const yaml = jsonToYaml(parsed)
       output.textContent = yaml
       output.className = 'output-area'

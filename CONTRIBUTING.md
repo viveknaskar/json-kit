@@ -33,6 +33,7 @@ json-kit/
 │   │   ├── App.js            # App shell HTML, routing, navigation
 │   │   ├── HeroDemo.js       # Live JSON sample on the home page
 │   │   ├── Icons.js          # Tool icons
+│   │   ├── Json.js           # Parse and write JSON without rounding long numbers
 │   │   ├── JsonTree.js       # Collapsible tree shared by JSON Viewer and JSON Studio
 │   │   └── Utils.js          # Shared utilities (clipboard, download, toast, stats)
 │   ├── tools/                # One file per tool, each exports init()

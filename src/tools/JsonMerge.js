@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const inputA = document.getElementById('merge-a')
@@ -49,8 +50,8 @@ export function init() {
     }
 
     let a, b
-    try { a = JSON.parse(rawA) } catch (e) { setStatus(`JSON A parse error: ${e.message.split(' at')[0]}`, 'error'); return }
-    try { b = JSON.parse(rawB) } catch (e) { setStatus(`JSON B parse error: ${e.message.split(' at')[0]}`, 'error'); return }
+    try { a = parseJson(rawA) } catch (e) { setStatus(`JSON A parse error: ${e.message.split(' at')[0]}`, 'error'); return }
+    try { b = parseJson(rawB) } catch (e) { setStatus(`JSON B parse error: ${e.message.split(' at')[0]}`, 'error'); return }
 
     const strategy = document.getElementById('merge-strategy').value
     const arrayMode = document.getElementById('merge-arrays').value
@@ -62,7 +63,7 @@ export function init() {
       result = Object.assign({}, a, b)
     }
 
-    const pretty = JSON.stringify(result, null, 2)
+    const pretty = stringifyJson(result, 2)
     output.textContent = pretty
     output.className = 'output-area'
     output.dataset.raw = pretty

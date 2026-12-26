@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { isNumber, stringifyJson, toNumber } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('y2j-input')
@@ -50,11 +51,7 @@ export function init() {
 
     try {
       const parsed = parseYaml(raw)
-      const json = JSON.stringify(parsed, (key, value) => {
-        // JSON.stringify would quietly turn these into null
-        if (typeof value === 'number' && !Number.isFinite(value)) throw new Error("JSON can't hold .inf or .nan values")
-        return value
-      }, 2)
+      const json = stringifyJson(parsed, 2)
       output.textContent = json
       output.className = 'output-area'
       output.dataset.raw = json
@@ -291,12 +288,14 @@ export function parseYaml(text) {
   }
 
   function resolve(text, isPlain, tag) {
-    if (tag === undefined) return isPlain ? parseScalar(text) : text
-    if (tag === '' || tag === '!str') return text
+    if (tag === '' || tag === '!str' || (tag === undefined && !isPlain)) return text
     const value = parseScalar(text)
+    // JSON.stringify would quietly turn these into null
+    if (typeof value === 'number' && !Number.isFinite(value)) fail(`JSON can't hold the number ${text}`)
+    if (tag === undefined) return value
     const matches = {
-      '!int': Number.isInteger(value),
-      '!float': typeof value === 'number',
+      '!int': Number.isInteger(value) || typeof value === 'bigint',
+      '!float': isNumber(value),
       '!bool': typeof value === 'boolean',
       '!null': value === null,
     }[tag]
@@ -591,15 +590,15 @@ function onlyDocument(text) {
 /**
  * Turn unquoted YAML text into a number, boolean or null, or leave it as text.
  * @param {string} text
- * @returns {string | number | boolean | null}
+ * @returns {string | number | bigint | boolean | null}
  */
 export function parseScalar(text) {
   if (/^(~|null|Null|NULL)?$/.test(text)) return null
   if (/^(true|True|TRUE|yes|Yes|YES|on|On|ON)$/.test(text)) return true
   if (/^(false|False|FALSE|no|No|NO|off|Off|OFF)$/.test(text)) return false
 
-  if (/^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(text)) return Number(text)
-  if (/^0x[\da-fA-F]+$/.test(text) || /^0o[0-7]+$/.test(text)) return Number(text)
+  if (/^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(text)) return toNumber(text)
+  if (/^0x[\da-fA-F]+$/.test(text) || /^0o[0-7]+$/.test(text)) return toNumber(text)
   if (/^\+?\.(inf|Inf|INF)$/.test(text)) return Infinity
   if (/^-\.(inf|Inf|INF)$/.test(text)) return -Infinity
   if (/^\.(nan|NaN|NAN)$/.test(text)) return NaN

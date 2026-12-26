@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
+import { parseJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('j2x-input')
@@ -48,7 +49,7 @@ export function init() {
       return
     }
     try {
-      const parsed = JSON.parse(raw)
+      const parsed = parseJson(raw)
       const xml = jsonToXml(parsed)
       output.textContent = xml
       output.className = 'output-area'

@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('repair-input')
@@ -50,8 +51,8 @@ export function init() {
 
     // If it already parses, nothing to fix
     try {
-      const parsed = JSON.parse(raw)
-      const pretty = JSON.stringify(parsed, null, 2)
+      const parsed = parseJson(raw)
+      const pretty = stringifyJson(parsed, 2)
       output.textContent = pretty
       output.className = 'output-area'
       output.dataset.raw = pretty
@@ -62,8 +63,8 @@ export function init() {
     const { text, fixes } = repairJson(raw)
 
     try {
-      const parsed = JSON.parse(text)
-      const pretty = JSON.stringify(parsed, null, 2)
+      const parsed = parseJson(text)
+      const pretty = stringifyJson(parsed, 2)
       output.textContent = pretty
       output.className = 'output-area'
       output.dataset.raw = pretty

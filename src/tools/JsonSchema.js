@@ -3,6 +3,7 @@
    ============================================ */
 
 import { escapeHtml as escHtml } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const dataEl   = document.getElementById('schema-data')
@@ -38,8 +39,8 @@ export function init() {
     }
 
     let data, schema
-    try { data = JSON.parse(rawData) } catch (e) { showResult([{ path: 'JSON Data', message: `Parse error: ${e.message}` }]); return }
-    try { schema = JSON.parse(rawSchema) } catch (e) { showResult([{ path: 'JSON Schema', message: `Parse error: ${e.message}` }]); return }
+    try { data = parseJson(rawData) } catch (e) { showResult([{ path: 'JSON Data', message: `Parse error: ${e.message}` }]); return }
+    try { schema = parseJson(rawSchema) } catch (e) { showResult([{ path: 'JSON Schema', message: `Parse error: ${e.message}` }]); return }
 
     const errors = validate(data, schema, '$')
     showResult(errors)
@@ -86,14 +87,14 @@ export function validate(data, schema, path = '$') {
   // const
   if ('const' in schema) {
     if (!deepEqual(data, schema.const)) {
-      errors.push({ path, message: `Must be equal to ${JSON.stringify(schema.const)}` })
+      errors.push({ path, message: `Must be equal to ${stringifyJson(schema.const)}` })
     }
   }
 
   // enum
   if (schema.enum !== undefined) {
     if (!schema.enum.some(v => deepEqual(v, data))) {
-      errors.push({ path, message: `Must be one of: ${schema.enum.map(v => JSON.stringify(v)).join(', ')}` })
+      errors.push({ path, message: `Must be one of: ${schema.enum.map(v => stringifyJson(v)).join(', ')}` })
     }
   }
 
@@ -166,12 +167,9 @@ export function validate(data, schema, path = '$') {
       }
     }
     if (schema.multipleOf !== undefined && schema.multipleOf !== 0) {
-      if (data % schema.multipleOf !== 0) {
+      if (!isMultipleOf(data, schema.multipleOf)) {
         errors.push({ path, message: `Value (${data}) must be a multiple of ${schema.multipleOf}` })
       }
-    }
-    if (t === 'integer' && !Number.isInteger(data)) {
-      errors.push({ path, message: `Expected integer, got float (${data})` })
     }
   }
 
@@ -302,10 +300,18 @@ export function validate(data, schema, path = '$') {
   return errors
 }
 
+// A BigInt can't be divided by a plain number, so both sides have to match
+function isMultipleOf(value, step) {
+  const isWhole = n => typeof n === 'bigint' || Number.isInteger(n)
+  if (isWhole(value) && isWhole(step)) return BigInt(value) % BigInt(step) === 0n
+  return Number(value) % Number(step) === 0
+}
+
 function getType(val) {
   if (val === null) return 'null'
   if (Array.isArray(val)) return 'array'
   if (typeof val === 'boolean') return 'boolean'
+  if (typeof val === 'bigint') return 'integer'
   if (typeof val === 'number') return Number.isInteger(val) ? 'integer' : 'number'
   return typeof val
 }

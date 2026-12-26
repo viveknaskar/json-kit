@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('po-input')
@@ -53,9 +54,9 @@ export function init() {
     if (keys.length === 0) { setStatus('Enter at least one key path.', 'info'); return }
 
     try {
-      const data   = JSON.parse(raw)
+      const data   = parseJson(raw)
       const result = mode === 'pick' ? pickKeys(data, keys) : omitKeys(data, keys)
-      const json   = JSON.stringify(result, null, 2)
+      const json   = stringifyJson(result, 2)
       output.textContent = json
       output.className   = 'output-area'
       output.dataset.raw = json
@@ -98,7 +99,7 @@ export function pickKeys(obj, paths) {
  * @returns {object}
  */
 export function omitKeys(obj, paths) {
-  const clone = JSON.parse(JSON.stringify(obj))
+  const clone = structuredClone(obj)
   for (const path of paths) deletePath(clone, path)
   return clone
 }

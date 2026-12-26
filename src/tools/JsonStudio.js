@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, countStats, formatBytes, locateJsonError, goToPosition, showPreview, plural } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 import { createTree, isContainer } from '../core/JsonTree.js'
 import { initTabs } from '../core/Tabs.js'
 import { formatPath } from './JsonViewer.js'
@@ -18,8 +19,8 @@ const NO_TABLE = 'No array of objects found, so there is nothing to show as rows
 
 // Each text view turns the data into a string; `table` and `tree` draw themselves
 const TEXT_VIEWS = {
-  json:   { ext: 'json',        mime: 'application/json',     write: (data, indent) => JSON.stringify(data, null, indent) },
-  schema: { ext: 'schema.json', mime: 'application/json',     write: data => JSON.stringify(generateSchema(data), null, 2) },
+  json:   { ext: 'json',        mime: 'application/json',     write: (data, indent) => stringifyJson(data, indent) },
+  schema: { ext: 'schema.json', mime: 'application/json',     write: data => stringifyJson(generateSchema(data), 2) },
   yaml:   { ext: 'yaml',        mime: 'application/yaml',     write: data => jsonToYaml(data) },
   csv:    { ext: 'csv',         mime: 'text/csv',             write: tableCsv },
   jsonl:  { ext: 'jsonl',       mime: 'application/x-ndjson', write: toJsonLines },
@@ -160,7 +161,7 @@ export function init() {
     try {
       if (view === 'tree') {
         tree.render(data)
-        text = JSON.stringify(data, null, indentValue())
+        text = stringifyJson(data, indentValue())
       } else if (view === 'table') {
         showTable()
       } else {
@@ -251,14 +252,14 @@ function count(n, noun) {
 export function parseDocument(raw) {
   const text = raw.replace(/^\uFEFF/, ' ')   // a byte order mark; the space keeps positions the same
   try {
-    return { data: JSON.parse(text), lines: false }
+    return { data: parseJson(text), lines: false }
   } catch (e) {
     const rows = []
     let pos = 0
     for (const [i, line] of text.split('\n').entries()) {
       if (line.trim()) {
         try {
-          rows.push(JSON.parse(line))
+          rows.push(parseJson(line))
         } catch {
           // Only JSON Lines if at least one whole line came before the error
           if (!rows.length) break
@@ -327,7 +328,7 @@ export function flattenRow(row) {
   const visit = (value, path) => {
     for (const [key, v] of Object.entries(value)) {
       const name = path ? `${path}.${key}` : key
-      if (Array.isArray(v)) flat[name] = JSON.stringify(v)
+      if (Array.isArray(v)) flat[name] = stringifyJson(v)
       else if (isContainer(v) && Object.keys(v).length) visit(v, name)
       else flat[name] = isContainer(v) ? '{}' : v
     }
@@ -348,5 +349,5 @@ function tableCsv(data) {
  * @returns {string}
  */
 export function toJsonLines(data) {
-  return (Array.isArray(data) ? data : [data]).map(item => JSON.stringify(item)).join('\n')
+  return (Array.isArray(data) ? data : [data]).map(item => stringifyJson(item)).join('\n')
 }

@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { isNumber, parseJson, stringifyJson, toNumber } from '../core/Json.js'
 
 export function init() {
   const input   = document.getElementById('query-input')
@@ -61,7 +62,7 @@ export function init() {
 
     let data
     try {
-      data = JSON.parse(raw)
+      data = parseJson(raw)
     } catch (e) {
       setStatus(`✕ Invalid JSON: ${e.message}`, 'error')
       return
@@ -69,7 +70,7 @@ export function init() {
 
     if (!path) {
       // No path: just pretty-print
-      const result = JSON.stringify(data, null, 2)
+      const result = stringifyJson(data, 2)
       output.textContent = result
       output.className = 'output-area'
       output.dataset.raw = result
@@ -79,7 +80,7 @@ export function init() {
 
     try {
       const result = queryJson(data, path)
-      const json   = JSON.stringify(result, null, 2)
+      const json   = stringifyJson(result, 2)
       output.textContent = json
       output.className = 'output-area'
       output.dataset.raw = json
@@ -276,7 +277,7 @@ class PathParser {
     if (root) return { op: 'path', root, segments: this.parseSegments(/\*|[^\s.[\]()=!<>&|,'"]+/y, false) }
 
     const num = this.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y)
-    if (num) return { op: 'literal', value: Number(num) }
+    if (num) return { op: 'literal', value: toNumber(num) }
 
     const word = this.match(/(?:true|false|null)\b/y)
     if (word) return { op: 'literal', value: JSON.parse(word) }
@@ -416,7 +417,7 @@ function testFilter(node, item, root) {
   if (node.op === '!=') return a !== b
 
   // Ordering only makes sense between two numbers or two strings
-  if (typeof a !== typeof b || (typeof a !== 'number' && typeof a !== 'string')) return false
+  if (!(isNumber(a) && isNumber(b)) && !(typeof a === 'string' && typeof b === 'string')) return false
   if (node.op === '<')  return a < b
   if (node.op === '<=') return a <= b
   if (node.op === '>')  return a > b
@@ -434,7 +435,7 @@ function resolvePath(node, item, root) {
 }
 
 function describeMiss(val, seg) {
-  const kind = val === null ? 'null' : Array.isArray(val) ? 'array' : typeof val
+  const kind = val === null ? 'null' : Array.isArray(val) ? 'array' : isNumber(val) ? 'number' : typeof val
   if (seg.type === 'key') {
     return kind === 'object' ? `Key "${seg.key}" not found` : `Cannot access key "${seg.key}" on ${kind}`
   }

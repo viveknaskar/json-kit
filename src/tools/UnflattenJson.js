@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('unflatten-input')
@@ -50,14 +51,14 @@ export function init() {
     }
 
     try {
-      const parsed = JSON.parse(raw)
+      const parsed = parseJson(raw)
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
         setStatus('✕ Input must be a flat JSON object.', 'error')
         return
       }
       const sep = sepEl.value || '.'
       const nested = unflattenJson(parsed, sep)
-      const result = JSON.stringify(nested, null, 2)
+      const result = stringifyJson(nested, 2)
 
       output.textContent = result
       output.className = 'output-area'

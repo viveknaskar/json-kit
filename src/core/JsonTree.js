@@ -2,6 +2,8 @@
    JsonTree.js — Collapsible JSON tree, shared by the viewer tools
    ============================================ */
 
+import { isNumber, stringifyJson } from './Json.js'
+
 // Children are rendered in batches, and only once their parent is opened,
 // so large documents don't flood the page with elements.
 const BATCH_SIZE      = 200
@@ -52,9 +54,9 @@ export function createTree(tree, onSelect = () => {}) {
 
     if (!isContainer(value)) {
       row.type = 'button'
-      const text = JSON.stringify(value)
+      const text = stringifyJson(value)
       const short = text.length > MAX_VALUE_CHARS ? text.slice(0, MAX_VALUE_CHARS) + '…' : text
-      row.append(span(`jv-${value === null ? 'null' : typeof value}`, short))
+      row.append(span(`jv-${value === null ? 'null' : isNumber(value) ? 'number' : typeof value}`, short))
       nodes.set(row, { keys, value })
       return row
     }

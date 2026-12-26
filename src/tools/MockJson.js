@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, showPreview, showUndo } from '../core/Utils.js'
+import { isNumber, parseJson, stringifyJson } from '../core/Json.js'
 import { jsonToCsv } from './JsonToCsv.js'
 import { jsonToSql } from './JsonToSql.js'
 
@@ -18,7 +19,7 @@ const DEFAULT_FIELDS = [
 ]
 
 const FORMATS = {
-  json: { ext: 'json', mime: 'application/json', write: rows => JSON.stringify(rows.length === 1 ? rows[0] : rows, null, 2) },
+  json: { ext: 'json', mime: 'application/json', write: rows => stringifyJson(rows.length === 1 ? rows[0] : rows, 2) },
   csv:  { ext: 'csv',  mime: 'text/csv',         write: rows => jsonToCsv(rows) },
   sql:  { ext: 'sql',  mime: 'application/sql',  write: (rows, sql) => jsonToSql(rows, { ...sql, createTable: true }) },
   ts:   { ext: 'ts',   mime: 'text/plain',       write: rows => rowsToTypeScript(rows) },
@@ -103,7 +104,7 @@ export function init() {
   function fillSchema() {
     if (schemaEl.value.trim() && schemaEl.value !== builtSchema) return
     try {
-      builtSchema = JSON.stringify(fieldsToSchema(readFields()), null, 2)
+      builtSchema = stringifyJson(fieldsToSchema(readFields()), 2)
       schemaEl.value = builtSchema
     } catch {
       // Unfinished fields: leave the schema as it is
@@ -160,7 +161,7 @@ export function init() {
   function readSchema() {
     if (mode === 'fields') return fieldsToSchema(readFields())
     try {
-      return JSON.parse(schemaEl.value)
+      return parseJson(schemaEl.value)
     } catch (e) {
       throw new Error(`Schema parse error: ${e.message.split('\n')[0]}`)
     }
@@ -373,14 +374,25 @@ function generateFormat(format) {
   }
 }
 
+const LIMITS = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum']
+
+// Limits past the exact range arrive as BigInt, which can't mix with plain numbers
+function withPlainLimits(schema) {
+  const plain = { ...schema }
+  for (const name of LIMITS) if (typeof plain[name] === 'bigint') plain[name] = Number(plain[name])
+  return plain
+}
+
 function generateNumber(schema) {
+  schema = withPlainLimits(schema)
   const min = schema.minimum ?? (schema.exclusiveMinimum ?? 0)
   const max = schema.maximum ?? (schema.exclusiveMaximum ?? Math.max(100, min + 100))
   return parseFloat((Math.random() * (max - min) + min).toFixed(2))
 }
 
 function generateInteger(schema, key = '') {
-  const bounded = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum'].some(b => b in schema)
+  schema = withPlainLimits(schema)
+  const bounded = LIMITS.some(b => b in schema)
   const k = bounded ? '' : key.toLowerCase()   // limits in the schema beat a guess from the name
   if (/age/.test(k))              return randInt(18, 80)
   if (/year/.test(k))             return randInt(2000, 2025)
@@ -479,7 +491,7 @@ export function rowsToTypeScript(rows, name = 'Row') {
   const declaration = rows.length && rows.every(isPlainObject)
     ? `export interface ${name} ${body}`
     : `export type ${name} = ${body}`
-  return `${declaration}\n\nexport const data: ${name}[] = ${JSON.stringify(rows, null, 2)}\n`
+  return `${declaration}\n\nexport const data: ${name}[] = ${stringifyJson(rows, 2)}\n`
 }
 
 /** The TypeScript type that covers every one of the values. */
@@ -502,7 +514,7 @@ function unionType(values, indent) {
     const inner = unionType(arrays.flat(), indent)
     types.add(inner.includes(' | ') ? `(${inner})[]` : `${inner}[]`)
   }
-  for (const value of values) if (value !== null && typeof value !== 'object') types.add(typeof value)
+  for (const value of values) if (value !== null && typeof value !== 'object') types.add(isNumber(value) ? 'number' : typeof value)
   if (values.includes(null)) types.add('null')
   return [...types].join(' | ') || 'unknown'
 }

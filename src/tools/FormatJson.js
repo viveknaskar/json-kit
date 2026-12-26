@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, locateJsonError, goToPosition, escapeHtml, plural } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input    = document.getElementById('format-input')
@@ -69,8 +70,8 @@ export function init() {
     }
 
     try {
-      const parsed = JSON.parse(raw)
-      const pretty = JSON.stringify(parsed, null, currentIndent)
+      const parsed = parseJson(raw)
+      const pretty = stringifyJson(parsed, currentIndent)
 
       output.textContent = pretty
       output.className = 'output-area'

@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('flatten-input')
@@ -50,10 +51,10 @@ export function init() {
     }
 
     try {
-      const parsed = JSON.parse(raw)
+      const parsed = parseJson(raw)
       const sep = sepEl.value || '.'
       const flat = flattenJson(parsed, sep)
-      const result = JSON.stringify(flat, null, 2)
+      const result = stringifyJson(flat, 2)
 
       output.textContent = result
       output.className = 'output-area'

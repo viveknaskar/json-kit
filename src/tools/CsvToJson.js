@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
+import { stringifyJson, toNumber } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('c2j-input')
@@ -50,7 +51,7 @@ export function init() {
 
     try {
       const result = csvToJson(raw)
-      const json = JSON.stringify(result, null, 2)
+      const json = stringifyJson(result, 2)
       output.textContent = json
       output.className = 'output-area'
       output.dataset.raw = json
@@ -157,7 +158,7 @@ function coerce(str) {
   if (str === 'true') return true
   if (str === 'false') return false
   if (str === 'null' || str === 'NULL') return null
-  const n = Number(str)
-  if (!isNaN(n) && str.trim() !== '') return n
+  const n = toNumber(str)
+  if ((typeof n === 'bigint' || Number.isFinite(n)) && str.trim() !== '') return n
   return str
 }

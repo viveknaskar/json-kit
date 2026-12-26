@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('rn-input')
@@ -45,14 +46,14 @@ export function init() {
     const raw = input.value.trim()
     if (!raw) { setStatus('Paste JSON to clean.', 'info'); return }
     try {
-      const data = JSON.parse(raw)
+      const data = parseJson(raw)
       const opts = {
         emptyStrings: document.getElementById('rn-opt-strings').checked,
         emptyArrays:  document.getElementById('rn-opt-arrays').checked,
         emptyObjects: document.getElementById('rn-opt-objects').checked,
       }
       const cleaned = removeNulls(data, opts)
-      const json = JSON.stringify(cleaned, null, 2)
+      const json = stringifyJson(cleaned, 2)
       output.textContent = json
       output.className = 'output-area'
       output.dataset.raw = json

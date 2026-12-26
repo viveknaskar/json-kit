@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 const EXPIRY_PRESETS = { '15m': 900, '1h': 3600, '1d': 86400, '7d': 604800 }
 
@@ -54,7 +55,7 @@ export function init() {
 
     let payload
     try {
-      payload = JSON.parse(raw)
+      payload = parseJson(raw)
     } catch (e) {
       clearOutput()
       setStatus(`✕ Invalid payload JSON: ${e.message}`, 'error')
@@ -128,7 +129,7 @@ export async function signJwt(payload, key, { alg = 'HS256', secretIsBase64 = fa
     ? await importSecret(key, algorithm.key, secretIsBase64)
     : await importPrivateKey(key.trim(), algorithm.key, alg)
 
-  const encode = obj => toBase64Url(new TextEncoder().encode(JSON.stringify(obj)))
+  const encode = obj => toBase64Url(new TextEncoder().encode(stringifyJson(obj)))
   const signingInput = `${encode({ alg, typ: 'JWT' })}.${encode(payload)}`
   const signature = await crypto.subtle.sign(algorithm.sign, cryptoKey, new TextEncoder().encode(signingInput))
   return `${signingInput}.${toBase64Url(new Uint8Array(signature))}`

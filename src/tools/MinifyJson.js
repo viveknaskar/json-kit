@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, showError } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('minify-input')
@@ -49,8 +50,8 @@ export function init() {
     }
 
     try {
-      const parsed = JSON.parse(raw)
-      const minified = JSON.stringify(parsed)
+      const parsed = parseJson(raw)
+      const minified = stringifyJson(parsed)
 
       output.textContent = minified
       output.className = 'output-area'

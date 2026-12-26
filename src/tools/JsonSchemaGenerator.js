@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input      = document.getElementById('sg-input')
@@ -50,11 +51,11 @@ export function init() {
     const raw = input.value.trim()
     if (!raw) { setStatus('Paste sample JSON to generate a schema.', 'info'); return }
     try {
-      const schema = generateSchema(JSON.parse(raw), {
+      const schema = generateSchema(parseJson(raw), {
         required: requiredEl.checked,
         formats:  formatsEl.checked,
       })
-      const result = JSON.stringify(schema, null, 2)
+      const result = stringifyJson(schema, 2)
       output.textContent = result
       output.className = 'output-area'
       output.dataset.raw = result
@@ -135,6 +136,7 @@ function inferSchema(samples, options) {
 function typeOf(val) {
   if (val === null) return 'null'
   if (Array.isArray(val)) return 'array'
+  if (typeof val === 'bigint') return 'integer'
   if (typeof val === 'number') return Number.isInteger(val) ? 'integer' : 'number'
   return typeof val
 }

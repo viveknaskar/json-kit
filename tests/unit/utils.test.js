@@ -29,6 +29,7 @@ import { formatPath, findMatches } from '../../src/tools/JsonViewer.js'
 import { parseDocument, jsonStats, findTable, flattenRow, toJsonLines } from '../../src/tools/JsonStudio.js'
 import { initUndoClear } from '../../src/core/UndoClear.js'
 import { plural, statsHTML } from '../../src/core/Utils.js'
+import { parseJson, stringifyJson, toNumber, isNumber } from '../../src/core/Json.js'
 import { icon } from '../../src/core/Icons.js'
 import { SAMPLE } from '../../src/core/HeroDemo.js'
 import { matchTools } from '../../src/core/ToolSearch.js'
@@ -3126,5 +3127,96 @@ describe('counts', () => {
     expect(statsHTML('')).toBe('<span>0 chars</span>')
     expect(statsHTML('a')).toBe('<span>1 char</span><span>1 line</span><span>1 B</span>')
     expect(statsHTML('a\nb')).toContain('2 lines')
+  })
+})
+
+/* ===========================
+   Long whole numbers
+   =========================== */
+describe('long whole numbers', () => {
+  const ID = '12345678901234567890'
+  const text = `{"id":${ID},"list":[-${ID},1],"deep":{"at":9007199254740993},"s":"${ID}"}`
+  const data = parseJson(text)
+
+  it('keeps every digit through parseJson and stringifyJson', () => {
+    expect(data.id).toBe(12345678901234567890n)
+    expect(stringifyJson(data)).toBe(text)
+    expect(stringifyJson({ a: [data.id] }, 2)).toBe(`{\n  "a": [\n    ${ID}\n  ]\n}`)
+  })
+
+  it('leaves everything else as JSON.parse and JSON.stringify do', () => {
+    const plain = '{"a":9007199254740991,"b":1.5,"c":1e21,"d":[true,null,"x"],"e":0.12345678901234567890}'
+    expect(parseJson(plain)).toEqual(JSON.parse(plain))
+    expect(stringifyJson(JSON.parse(plain), '\t')).toBe(JSON.stringify(JSON.parse(plain), null, '\t'))
+    expect(() => parseJson(`{"a":${ID},}`)).toThrow(SyntaxError)
+    const loop = {}
+    loop.self = loop
+    expect(() => stringifyJson(loop)).toThrow(TypeError)
+  })
+
+  it('does not touch digits inside strings and keys', () => {
+    const tricky = String.raw`{"${ID}":"a \"${ID}\" b","x\\":"\\\\","y":${ID},"__proto__":${ID}}`
+    expect(stringifyJson(parseJson(tricky))).toBe(tricky)
+  })
+
+  it('reads numbers from text', () => {
+    expect(toNumber(ID)).toBe(12345678901234567890n)
+    expect(toNumber('0xffffffffffffffff')).toBe(18446744073709551615n)
+    expect(toNumber('42')).toBe(42)
+    expect(toNumber('1e21')).toBe(1e21)
+    expect(toNumber('x')).toBeNaN()
+    expect([1, 1n, '1', null].map(isNumber)).toEqual([true, true, false, false])
+  })
+
+  it('survives every converter', () => {
+    const rows = [{ id: data.id, deep: { m: data.id } }]
+    expect(jsonToYaml(rows)).toBe(`- id: ${ID}\n  deep:\n    m: ${ID}`)
+    expect(parseYaml(jsonToYaml(rows))).toEqual(rows)
+    expect(csvToJson(jsonToCsv(rows))[0].id).toBe(data.id)
+    expect(csvToJson('a\nInfinity')).toEqual([{ a: 'Infinity' }])
+    expect(xmlToJson(jsonToXml(rows[0])).id).toBe(data.id)
+    expect(jsonToXml(rows[0])).toContain(`<id>${ID}</id>`)
+    expect(jsonToMarkdownTable(rows)).toContain(`| ${ID} | {"m":${ID}} |`)
+    expect(jsonToTypeScript(rows[0])).toContain('id: number;')
+    expect(stringifyJson(sortKeys(data))).toContain(`"id":${ID}`)
+    expect(omitKeys(data, ['list']).id).toBe(data.id)
+    expect(generateSchema(data).properties.id).toEqual({ type: 'integer' })
+  })
+
+  it('compares them exactly', () => {
+    const diffs = []
+    computeDiff(parseJson(`{"a":${ID}}`), parseJson('{"a":12345678901234567891}'), '', diffs)
+    expect(diffs).toHaveLength(1)
+    const list = parseJson(`[{"id":${ID}},{"id":12345678901234567891},{"id":5}]`)
+    expect(queryJson(list, `$[?(@.id == ${ID})]`)).toEqual([{ id: data.id }])
+    expect(queryJson(list, '$[?(@.id > 5)]')).toHaveLength(2)
+  })
+
+  it('validates them against a schema', () => {
+    const check = schema => validate(data.id, schema, '$').length
+    expect(check({ type: 'integer', minimum: 1, multipleOf: 10, const: data.id })).toBe(0)
+    expect(check({ multipleOf: 7 })).toBe(1)
+    expect(check({ multipleOf: 0.5 })).toBe(0)
+    expect(check({ maximum: 100 })).toBe(1)
+  })
+
+  it('picks SQL types that hold them', () => {
+    const sql = (value, dialect) => jsonToSql([{ v: value }, { v: 1 }], { dialect, createTable: true })
+    expect(sql(9007199254740993n, 'postgres')).toMatch(/"v" BIGINT[^]*\(9007199254740993\)/)
+    expect(sql(data.id, 'postgres')).toMatch(new RegExp(`"v" NUMERIC[^]*\\(${ID}\\)`))
+    expect(sql(data.id, 'mysql')).toContain('DECIMAL(65)')
+    expect(sql(data.id, 'sqlserver')).toContain('DECIMAL(38)')
+    expect(sql(data.id, 'sqlite')).toMatch(new RegExp(`"v" TEXT[^]*\\('${ID}'\\)`))
+  })
+
+  it('works as limits and constants for mock data', () => {
+    expect(generateValue({ const: data.id })).toBe(data.id)
+    expect(isNumber(generateValue({ type: 'integer', minimum: 1, maximum: data.id }))).toBe(true)
+    expect(isNumber(generateValue({ type: 'number', maximum: data.id }))).toBe(true)
+  })
+
+  it('refuses YAML numbers that JSON has no way to write', () => {
+    expect(() => parseYaml('a: 1\nb: .inf')).toThrow(/^Line 2: JSON can't hold/)
+    expect(() => parseYaml('a: 1e999')).toThrow(/^Line 1: JSON can't hold/)
   })
 })

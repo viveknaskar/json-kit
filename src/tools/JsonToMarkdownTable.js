@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('j2md-input')
@@ -45,7 +46,7 @@ export function init() {
     const raw = input.value.trim()
     if (!raw) { setStatus('Paste a JSON array to convert to a Markdown table.', 'info'); return }
     try {
-      const data   = JSON.parse(raw)
+      const data   = parseJson(raw)
       const result = jsonToMarkdownTable(data)
       output.textContent = result
       output.className = 'output-area'
@@ -112,6 +113,6 @@ export function jsonToMarkdownTable(data) {
 
 function mdCell(value) {
   if (value === undefined || value === null) return ''
-  if (typeof value === 'object') return JSON.stringify(value).replace(/\|/g, '\\|')
+  if (typeof value === 'object') return stringifyJson(value).replace(/\|/g, '\\|')
   return String(value).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ')
 }

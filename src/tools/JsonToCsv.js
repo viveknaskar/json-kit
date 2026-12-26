@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('j2c-input')
@@ -49,7 +50,7 @@ export function init() {
     }
 
     try {
-      const parsed = JSON.parse(raw)
+      const parsed = parseJson(raw)
 
       if (!Array.isArray(parsed)) {
         setStatus('✕ Input must be a JSON array (e.g. [{...},{...}])', 'error')
@@ -115,10 +116,10 @@ function flattenOne(obj, prefix = '', result = {}) {
     if (val !== null && typeof val === 'object' && !Array.isArray(val)) {
       // One level: expand sub-object but not deeper
       for (const [k2, v2] of Object.entries(val)) {
-        result[`${fullKey}.${k2}`] = typeof v2 === 'object' ? JSON.stringify(v2) : v2
+        result[`${fullKey}.${k2}`] = typeof v2 === 'object' ? stringifyJson(v2) : v2
       }
     } else if (Array.isArray(val)) {
-      result[fullKey] = JSON.stringify(val)
+      result[fullKey] = stringifyJson(val)
     } else {
       result[fullKey] = val
     }

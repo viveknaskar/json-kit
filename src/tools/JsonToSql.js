@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { isNumber, parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input     = document.getElementById('j2sql-input')
@@ -51,7 +52,7 @@ export function init() {
     const raw = input.value.trim()
     if (!raw) { setStatus('Paste a JSON array of objects to convert.', 'info'); return }
     try {
-      const data = JSON.parse(raw)
+      const data = parseJson(raw)
       const sql = jsonToSql(data, {
         table:       tableEl.value.trim() || 'my_table',
         dialect:     dialectEl.value,
@@ -62,11 +63,7 @@ export function init() {
       output.dataset.raw = sql
 
       const count = Array.isArray(data) ? data.length : 1
-      if (hasUnsafeInteger(data)) {
-        setStatus('⚠ Some integers are too large for JavaScript and may have been rounded. Quote them as strings to keep every digit.', 'error')
-      } else {
-        setStatus(`✓ Converted ${count} row${count !== 1 ? 's' : ''}`, 'success')
-      }
+      setStatus(`✓ Converted ${count} row${count !== 1 ? 's' : ''}`, 'success')
     } catch (e) {
       clearOutput()
       setStatus(`✕ ${e.message}`, 'error')
@@ -88,22 +85,22 @@ export function init() {
 const DIALECTS = {
   postgres: {
     quote: id => `"${id.replace(/"/g, '""')}"`,
-    types: { integer: 'BIGINT', number: 'DOUBLE PRECISION', boolean: 'BOOLEAN', json: 'JSONB', text: 'TEXT' },
+    types: { integer: 'BIGINT', huge: 'NUMERIC', number: 'DOUBLE PRECISION', boolean: 'BOOLEAN', json: 'JSONB', text: 'TEXT' },
   },
   mysql: {
     quote: id => `\`${id.replace(/`/g, '``')}\``,
-    types: { integer: 'BIGINT', number: 'DOUBLE', boolean: 'BOOLEAN', json: 'JSON', text: 'TEXT' },
+    types: { integer: 'BIGINT', huge: 'DECIMAL(65)', number: 'DOUBLE', boolean: 'BOOLEAN', json: 'JSON', text: 'TEXT' },
     // MySQL treats a backslash inside a string literal as an escape character
     string: s => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "''")}'`,
   },
   sqlite: {
     quote: id => `"${id.replace(/"/g, '""')}"`,
-    types: { integer: 'INTEGER', number: 'REAL', boolean: 'INTEGER', json: 'TEXT', text: 'TEXT' },
+    types: { integer: 'INTEGER', huge: 'TEXT', number: 'REAL', boolean: 'INTEGER', json: 'TEXT', text: 'TEXT' },
     boolean: b => (b ? '1' : '0'),
   },
   sqlserver: {
     quote: id => `[${id.replace(/]/g, ']]')}]`,
-    types: { integer: 'BIGINT', number: 'FLOAT', boolean: 'BIT', json: 'NVARCHAR(MAX)', text: 'NVARCHAR(MAX)' },
+    types: { integer: 'BIGINT', huge: 'DECIMAL(38)', number: 'FLOAT', boolean: 'BIT', json: 'NVARCHAR(MAX)', text: 'NVARCHAR(MAX)' },
     string: s => `N'${s.replace(/'/g, "''")}'`,
     boolean: b => (b ? '1' : '0'),
   },
@@ -161,9 +158,11 @@ function cell(row, col) {
 function sqlValue(val, d) {
   const string = d.string || (s => `'${s.replace(/'/g, "''")}'`)
   if (val === null) return 'NULL'
-  if (typeof val === 'number')  return String(val)
+  // SQLite would round a whole number this long, so it is stored as text
+  if (isHuge(val) && d.types.huge === 'TEXT') return string(String(val))
+  if (isNumber(val))            return String(val)
   if (typeof val === 'boolean') return d.boolean ? d.boolean(val) : String(val).toUpperCase()
-  return string(typeof val === 'string' ? val : JSON.stringify(val))
+  return string(typeof val === 'string' ? val : stringifyJson(val))
 }
 
 /** Pick the narrowest type that fits every non-null value in a column. */
@@ -172,16 +171,19 @@ function columnType(rows, col) {
   for (const row of rows) {
     const val = cell(row, col)
     if (val === null) continue
-    if (typeof val === 'number') kinds.add(Number.isSafeInteger(val) ? 'integer' : 'number')
+    if (isHuge(val)) kinds.add('huge')
+    else if (typeof val === 'bigint') kinds.add('integer')
+    else if (typeof val === 'number') kinds.add(Number.isSafeInteger(val) ? 'integer' : 'number')
     else if (typeof val === 'object') kinds.add('json')
     else kinds.add(typeof val === 'boolean' ? 'boolean' : 'text')
   }
   if (kinds.size === 1) return [...kinds][0]
   if (kinds.size === 2 && kinds.has('integer') && kinds.has('number')) return 'number'
+  if (kinds.size === 2 && kinds.has('integer') && kinds.has('huge')) return 'huge'
   return 'text'
 }
 
-function hasUnsafeInteger(val) {
-  if (typeof val === 'number') return Number.isInteger(val) && !Number.isSafeInteger(val)
-  return val !== null && typeof val === 'object' && Object.values(val).some(hasUnsafeInteger)
+/** Whether a whole number is too long for a 64-bit integer column. */
+function isHuge(val) {
+  return typeof val === 'bigint' && BigInt.asIntN(64, val) !== val
 }

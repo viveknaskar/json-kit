@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { stringifyJson, toNumber } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('x2j-input')
@@ -49,7 +50,7 @@ export function init() {
     }
     try {
       const parsed = xmlToJson(raw)
-      const json = JSON.stringify(parsed, null, 2)
+      const json = stringifyJson(parsed, 2)
       output.textContent = json
       output.className = 'output-area'
       output.dataset.raw = json
@@ -219,7 +220,7 @@ function coerce(str) {
   if (str === 'null')  return null
   if (str === 'true')  return true
   if (str === 'false') return false
-  const n = Number(str)
-  if (!isNaN(n) && str !== '') return n
+  const n = toNumber(str)
+  if ((typeof n === 'bigint' || Number.isFinite(n)) && str !== '') return n
   return str
 }

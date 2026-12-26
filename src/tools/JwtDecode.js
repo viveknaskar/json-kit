@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, escapeHtml as escHtml } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('jd-input')
@@ -32,8 +33,8 @@ export function init() {
     const btn = e.target.closest('[data-jd-copy]')
     if (!btn || !_decoded) return
     const which = btn.dataset.jdCopy
-    if (which === 'header')  copyToClipboard(JSON.stringify(_decoded.header,  null, 2))
-    if (which === 'payload') copyToClipboard(JSON.stringify(_decoded.payload, null, 2))
+    if (which === 'header')  copyToClipboard(stringifyJson(_decoded.header, 2))
+    if (which === 'payload') copyToClipboard(stringifyJson(_decoded.payload, 2))
   })
 
   function run() {
@@ -80,12 +81,12 @@ export function decodeJwt(token) {
 
   let header, payload
   try {
-    header = JSON.parse(b64urlDecode(parts[0]))
+    header = parseJson(b64urlDecode(parts[0]))
   } catch {
     throw new Error('Header could not be decoded — is this a valid JWT?')
   }
   try {
-    payload = JSON.parse(b64urlDecode(parts[1]))
+    payload = parseJson(b64urlDecode(parts[1]))
   } catch {
     throw new Error('Payload could not be decoded — is this a valid JWT?')
   }
@@ -105,8 +106,8 @@ function b64urlDecode(str) {
 
 function renderOutput({ header, payload, signature }) {
   const { type, icon, label, detail } = getStatus(payload)
-  const headerJson  = JSON.stringify(header,  null, 2)
-  const payloadJson = JSON.stringify(payload, null, 2)
+  const headerJson  = stringifyJson(header, 2)
+  const payloadJson = stringifyJson(payload, 2)
 
   return `
     <div class="jwt-status jwt-status-${type}">
@@ -160,7 +161,7 @@ function renderClaims(payload) {
     const isTime  = TIME_CLAIMS.has(k) && typeof v === 'number'
     const display = isTime
       ? `${v} <span class="jwt-claim-date">${formatDate(v)}</span>`
-      : escHtml(JSON.stringify(v))
+      : escHtml(stringifyJson(v))
     return `
       <div class="jwt-claim">
         <span class="jwt-claim-key">${escHtml(k)}</span>

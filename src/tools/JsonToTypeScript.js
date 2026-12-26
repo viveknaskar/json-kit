@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML } from '../core/Utils.js'
+import { isNumber, parseJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('j2ts-input')
@@ -46,7 +47,7 @@ export function init() {
     const raw = input.value.trim()
     if (!raw) { setStatus('Paste JSON to generate TypeScript interfaces.', 'info'); return }
     try {
-      const data   = JSON.parse(raw)
+      const data   = parseJson(raw)
       const name   = (nameEl.value.trim() || 'Root').replace(/[^a-zA-Z0-9_]/g, '') || 'Root'
       const result = jsonToTypeScript(data, name)
       output.textContent = result
@@ -101,7 +102,7 @@ export function jsonToTypeScript(data, rootName = 'Root') {
       return ifaceName
     }
     if (typeof value === 'string')  return 'string'
-    if (typeof value === 'number')  return 'number'
+    if (isNumber(value))            return 'number'
     if (typeof value === 'boolean') return 'boolean'
     return 'unknown'
   }

@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, downloadText, statsHTML, plural } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const input  = document.getElementById('sort-input')
@@ -49,9 +50,9 @@ export function init() {
     }
 
     try {
-      const parsed = JSON.parse(raw)
+      const parsed = parseJson(raw)
       const sorted = sortKeys(parsed)
-      const result = JSON.stringify(sorted, null, 2)
+      const result = stringifyJson(sorted, 2)
 
       output.textContent = result
       output.className = 'output-area'

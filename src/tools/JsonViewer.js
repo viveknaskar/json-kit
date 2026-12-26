@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, statsHTML } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 import { createTree, isContainer } from '../core/JsonTree.js'
 
 const MAX_MATCHES = 1000
@@ -57,7 +58,7 @@ export function init() {
   document.getElementById('jv-copy-value').addEventListener('click', () => {
     if (!selected) return
     const { value } = selected
-    copyToClipboard(typeof value === 'string' ? value : JSON.stringify(value, null, 2))
+    copyToClipboard(typeof value === 'string' ? value : stringifyJson(value, 2))
   })
 
   searchEl.addEventListener('input', search)
@@ -74,7 +75,7 @@ export function init() {
     if (!raw) { setStatus('Paste some JSON to explore.', 'info'); return }
     let parsed
     try {
-      parsed = JSON.parse(raw)
+      parsed = parseJson(raw)
     } catch (e) {
       reset()
       setStatus(`✕ Invalid JSON: ${e.message}`, 'error')

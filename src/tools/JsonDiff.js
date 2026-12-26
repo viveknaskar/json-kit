@@ -3,6 +3,7 @@
    ============================================ */
 
 import { copyToClipboard, escapeHtml as escHtml } from '../core/Utils.js'
+import { parseJson, stringifyJson } from '../core/Json.js'
 
 export function init() {
   const inputA  = document.getElementById('diff-a')
@@ -50,8 +51,8 @@ export function init() {
     }
 
     let a, b
-    try { a = JSON.parse(rawA) } catch (e) { showDiffError(`JSON A parse error: ${e.message}`); return }
-    try { b = JSON.parse(rawB) } catch (e) { showDiffError(`JSON B parse error: ${e.message}`); return }
+    try { a = parseJson(rawA) } catch (e) { showDiffError(`JSON A parse error: ${e.message}`); return }
+    try { b = parseJson(rawB) } catch (e) { showDiffError(`JSON B parse error: ${e.message}`); return }
 
     const diffs = []
     computeDiff(a, b, '', diffs)
@@ -91,17 +92,17 @@ export function init() {
 
       if (diff.type === 'added') {
         html += pathHtml
-        html += `<div class="diff-line diff-added">+ ${escHtml(JSON.stringify(diff.b, null, 2))}</div>`
-        rawText += `+ ${path}: ${JSON.stringify(diff.b)}\n`
+        html += `<div class="diff-line diff-added">+ ${escHtml(stringifyJson(diff.b, 2))}</div>`
+        rawText += `+ ${path}: ${stringifyJson(diff.b)}\n`
       } else if (diff.type === 'removed') {
         html += pathHtml
-        html += `<div class="diff-line diff-removed">- ${escHtml(JSON.stringify(diff.a, null, 2))}</div>`
-        rawText += `- ${path}: ${JSON.stringify(diff.a)}\n`
+        html += `<div class="diff-line diff-removed">- ${escHtml(stringifyJson(diff.a, 2))}</div>`
+        rawText += `- ${path}: ${stringifyJson(diff.a)}\n`
       } else if (diff.type === 'changed') {
         html += pathHtml
-        html += `<div class="diff-line diff-removed">- ${escHtml(JSON.stringify(diff.a, null, 2))}</div>`
-        html += `<div class="diff-line diff-added">+ ${escHtml(JSON.stringify(diff.b, null, 2))}</div>`
-        rawText += `~ ${path}: ${JSON.stringify(diff.a)} → ${JSON.stringify(diff.b)}\n`
+        html += `<div class="diff-line diff-removed">- ${escHtml(stringifyJson(diff.a, 2))}</div>`
+        html += `<div class="diff-line diff-added">+ ${escHtml(stringifyJson(diff.b, 2))}</div>`
+        rawText += `~ ${path}: ${stringifyJson(diff.a)} → ${stringifyJson(diff.b)}\n`
       }
     }
 
